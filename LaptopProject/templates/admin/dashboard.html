@@ -1,0 +1,936 @@
+{% extends 'admin/layout.html' %}
+{% block title %}Admin Dashboard - LapCart{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        --warning-gradient: linear-gradient(135deg, #feca57 0%, #ff9ff3 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        --dark-gradient: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+    }
+
+    .dashboard-container {
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Header Styles */
+    .dashboard-header {
+        background: linear-gradient(135deg, rgba(44, 62, 80, 0.05), rgba(52, 152, 219, 0.05));
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+        animation: slideInDown 0.5s ease-out;
+    }
+
+    .dashboard-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+        border-radius: 4px 4px 0 0;
+    }
+
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Stats Cards */
+    .stat-card {
+        border: none;
+        border-radius: 20px;
+        background: white;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        animation: cardAppear 0.6s ease-out;
+        animation-fill-mode: both;
+    }
+
+    .stat-card:nth-child(1) { animation-delay: 0.1s; }
+    .stat-card:nth-child(2) { animation-delay: 0.2s; }
+    .stat-card:nth-child(3) { animation-delay: 0.3s; }
+    .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+    @keyframes cardAppear {
+        from {
+            opacity: 0;
+            transform: translateY(30px) scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .stat-card.border-primary::before { background: var(--primary-gradient); }
+    .stat-card.border-warning::before { background: var(--warning-gradient); }
+    .stat-card.border-success::before { background: var(--success-gradient); }
+    .stat-card.border-info::before { background: var(--info-gradient); }
+
+    .stat-card:hover {
+        transform: translateY(-10px) scale(1.02);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    }
+
+    .stat-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: white;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-icon::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: linear-gradient(
+            45deg,
+            transparent,
+            rgba(255, 255, 255, 0.2),
+            transparent
+        );
+        transform: rotate(45deg);
+        animation: shine 3s ease-in-out infinite;
+    }
+
+    @keyframes shine {
+        0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+        100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+    }
+
+    .text-primary .stat-icon { background: var(--primary-gradient); }
+    .text-warning .stat-icon { background: var(--warning-gradient); }
+    .text-success .stat-icon { background: var(--success-gradient); }
+    .text-info .stat-icon { background: var(--info-gradient); }
+
+    .stat-card:hover .stat-icon {
+        transform: scale(1.1) rotate(5deg);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.25rem;
+    }
+
+    /* Main Content Cards */
+    .dashboard-card {
+        border: none;
+        border-radius: 20px;
+        background: white;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+        animation: slideUp 0.5s ease-out;
+    }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .dashboard-card .card-header {
+        background: linear-gradient(135deg, rgba(44, 62, 80, 0.05), rgba(52, 152, 219, 0.05));
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        padding: 1.5rem;
+        border-radius: 20px 20px 0 0;
+        position: relative;
+    }
+
+    .dashboard-card .card-header h5 {
+        color: #2c3e50;
+        font-weight: 700;
+        font-size: 1.3rem;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .dashboard-card .card-header h5 i {
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-size: 1.5rem;
+    }
+
+    /* Table Styles */
+    .table-responsive {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+
+    .table {
+        margin-bottom: 0;
+    }
+
+    .table thead {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+    }
+
+    .table thead th {
+        border: none;
+        padding: 1.2rem 1.5rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .table tbody tr {
+        transition: all 0.3s ease;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .table tbody tr:hover {
+        background: linear-gradient(135deg, rgba(44, 62, 80, 0.02), rgba(52, 152, 219, 0.02));
+        transform: translateX(5px);
+    }
+
+    .table tbody td {
+        padding: 1.2rem 1.5rem;
+        vertical-align: middle;
+        font-weight: 500;
+        color: #34495e;
+    }
+
+    /* Status Badges */
+    .status-badge {
+        padding: 0.4rem 1rem;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .status-badge::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 100%;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent);
+    }
+
+    .badge-warning { background: var(--warning-gradient); color: white; }
+    .badge-info { background: var(--info-gradient); color: white; }
+    .badge-primary { background: var(--primary-gradient); color: white; }
+    .badge-success { background: var(--success-gradient); color: white; }
+    .badge-danger { background: var(--danger-gradient); color: white; }
+    .badge-secondary { background: var(--dark-gradient); color: white; }
+
+    .status-badge:hover {
+        transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    /* List Group Styles */
+    .list-group-item {
+        border: none;
+        padding: 1.2rem 1.5rem;
+        background: transparent;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .list-group-item:hover {
+        background: linear-gradient(135deg, rgba(44, 62, 80, 0.02), rgba(52, 152, 219, 0.02));
+        transform: translateX(10px);
+        border-radius: 12px;
+    }
+
+    .list-group-item i {
+        font-size: 1.3rem;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+
+    .list-group-item:nth-child(1) i { background: var(--warning-gradient); }
+    .list-group-item:nth-child(2) i { background: var(--info-gradient); }
+    .list-group-item:nth-child(3) i { background: var(--primary-gradient); }
+    .list-group-item:nth-child(4) i { background: var(--success-gradient); }
+
+    /* Quick Actions */
+    .quick-action-btn {
+        border: none;
+        border-radius: 15px;
+        padding: 1rem;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    .quick-action-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.5s;
+    }
+
+    .quick-action-btn:hover::before {
+        left: 100%;
+    }
+
+    .quick-action-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-warning { background: var(--warning-gradient); color: white; }
+    .btn-info { background: var(--info-gradient); color: white; }
+    .btn-success { background: var(--success-gradient); color: white; }
+    .btn-primary { background: var(--primary-gradient); color: white; }
+
+    /* Product Table */
+    .product-table {
+        background: transparent;
+    }
+
+    .product-table tbody tr {
+        transition: all 0.3s ease;
+    }
+
+    .product-table tbody tr:hover {
+        background: linear-gradient(135deg, rgba(44, 62, 80, 0.02), rgba(52, 152, 219, 0.02));
+    }
+
+    /* Empty State */
+    .empty-state {
+        padding: 3rem 1rem;
+        text-align: center;
+        color: #95a5a6;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    /* Date Badge */
+    .date-badge {
+        background: var(--primary-gradient);
+        color: white;
+        border-radius: 50px;
+        padding: 0.8rem 1.5rem;
+        font-weight: 600;
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+    }
+
+    /* View All Button */
+    .view-all-btn {
+        background: transparent;
+        border: 2px solid #667eea;
+        color: #667eea;
+        border-radius: 50px;
+        padding: 0.5rem 1.5rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .view-all-btn:hover {
+        background: var(--primary-gradient);
+        color: white;
+        transform: translateX(5px);
+        border-color: transparent;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .stat-card {
+            margin-bottom: 1rem;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+        }
+
+        .table thead th,
+        .table tbody td {
+            padding: 1rem;
+        }
+
+        .dashboard-header {
+            padding: 1.5rem;
+        }
+    }
+
+    /* Scroll Animations */
+    .animate-on-scroll {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: all 0.6s ease-out;
+    }
+
+    .animate-on-scroll.animated {
+        opacity: 1;
+        transform: translateY(0);
+    }
+</style>
+
+<div class="container-fluid dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+            <div class="mb-3 mb-md-0">
+                <h2 class="mb-2">
+                    <i class="fas fa-tachometer-alt me-2"></i>
+                    Admin Dashboard
+                </h2>
+                <p class="text-muted mb-0">
+                    <i class="fas fa-user-circle me-2"></i>
+                    Welcome back, <strong>{{ request.user.username }}</strong>
+                </p>
+            </div>
+            <div>
+                <span class="date-badge">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    {{ start_date|date:"d M" }} - {{ end_date|date:"d M Y" }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-primary">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Total Orders</p>
+                            <div class="stat-value">{{ total_orders }}</div>
+                            <small class="text-muted">All time</small>
+                        </div>
+                        <div class="text-primary">
+                            <div class="stat-icon">
+                                <i class="fas fa-shopping-bag"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Pending Orders</p>
+                            <div class="stat-value">{{ pending_orders }}</div>
+                            <small class="text-muted">Need attention</small>
+                        </div>
+                        <div class="text-warning">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-success">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Total Revenue</p>
+                            <div class="stat-value">₹{{ total_revenue|floatformat:2 }}</div>
+                            <small class="text-muted">Last 30 days</small>
+                        </div>
+                        <div class="text-success">
+                            <div class="stat-icon">
+                                <i class="fas fa-rupee-sign"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card border-info">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-2">Avg Order Value</p>
+                            <div class="stat-value">₹{{ avg_order_value|floatformat:2 }}</div>
+                            <small class="text-muted">Per order</small>
+                        </div>
+                        <div class="text-info">
+                            <div class="stat-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row">
+        <!-- Recent Orders -->
+        <div class="col-lg-8 mb-4">
+            <div class="card dashboard-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        Recent Orders
+                    </h5>
+                    <a href="{% url 'admin_order_list' %}" class="view-all-btn">
+                        View All <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Date</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ order.order_id }}</strong>
+                                    </td>
+                                    <td>
+                                        {% if order.user %}
+                                            {{ order.user.username }}
+                                        {% else %}
+                                            {{ order.customer_name|truncatechars:15 }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ order.created_at|date:"d M" }}</td>
+                                    <td><strong>₹{{ order.final_amount }}</strong></td>
+                                    <td>
+                                        {% with status=order.get_order_status_display %}
+                                            {% if status == 'Pending' %}
+                                                <span class="status-badge badge-warning">{{ status }}</span>
+                                            {% elif status == 'Processing' or status == 'Confirmed' %}
+                                                <span class="status-badge badge-info">{{ status }}</span>
+                                            {% elif status == 'Shipped' %}
+                                                <span class="status-badge badge-primary">{{ status }}</span>
+                                            {% elif status == 'Delivered' %}
+                                                <span class="status-badge badge-success">{{ status }}</span>
+                                            {% elif status == 'Cancelled' or status == 'Refunded' %}
+                                                <span class="status-badge badge-danger">{{ status }}</span>
+                                            {% else %}
+                                                <span class="status-badge badge-secondary">{{ status }}</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'admin_order_detail' order.id %}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="empty-state">
+                                        <i class="fas fa-inbox"></i>
+                                        <p class="mb-0">No orders yet</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats & Actions -->
+        <div class="col-lg-4 mb-4">
+            <!-- Order Status Breakdown -->
+            <div class="card dashboard-card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Order Status
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <i class="fas fa-clock"></i>
+                                Pending
+                            </span>
+                            <span class="badge bg-warning">{{ pending_orders }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <i class="fas fa-cog"></i>
+                                Processing
+                            </span>
+                            <span class="badge bg-info">{{ processing_orders }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <i class="fas fa-truck"></i>
+                                Shipped
+                            </span>
+                            <span class="badge bg-primary">{{ shipped_orders }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                <i class="fas fa-check-circle"></i>
+                                Delivered
+                            </span>
+                            <span class="badge bg-success">{{ delivered_orders }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card dashboard-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-3">
+                        <a href="{% url 'admin_order_list' %}?status=pending"
+                           class="btn btn-warning quick-action-btn">
+                            <i class="fas fa-exclamation-circle"></i>
+                            View Pending Orders
+                        </a>
+                        <a href="{% url 'admin_manage_delivery_agents' %}"
+                           class="btn btn-info quick-action-btn">
+                            <i class="fas fa-truck"></i>
+                            Manage Delivery
+                        </a>
+                        <a href="{% url 'admin_reports' %}"
+                           class="btn btn-success quick-action-btn">
+                            <i class="fas fa-chart-bar"></i>
+                            View Reports
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Row -->
+    <div class="row">
+        <!-- Top Products -->
+        <div class="col-lg-6 mb-4">
+            <div class="card dashboard-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-star me-2"></i>
+                        Top Products
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table product-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-center">Sold</th>
+                                    <th class="text-end">Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in top_products %}
+                                <tr>
+                                    <td>{{ product.product__name|truncatechars:30 }}</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-primary">{{ product.total_sold }}</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>₹{{ product.total_revenue|floatformat:2 }}</strong>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="empty-state">
+                                        <i class="fas fa-box-open"></i>
+                                        <p class="mb-0">No sales data available</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Summary -->
+        <div class="col-lg-6 mb-4">
+            <div class="card dashboard-card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>
+                        Performance Overview
+                    </h5>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center">
+                    <div class="text-center py-4">
+                        <div class="mb-3">
+                            <i class="fas fa-chart-line fa-4x"
+                               style="background: var(--primary-gradient);
+                                      -webkit-background-clip: text;
+                                      -webkit-text-fill-color: transparent;"></i>
+                        </div>
+                        <h5 class="mb-2">Performance Metrics</h5>
+                        <p class="text-muted mb-0">
+                            Detailed analytics coming soon
+                        </p>
+                        <div class="mt-4">
+                            <span class="badge bg-primary me-2">Active</span>
+                            <span class="badge bg-success me-2">Growing</span>
+                            <span class="badge bg-info">Optimized</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add scroll animations
+    const animateOnScroll = () => {
+        const elements = document.querySelectorAll('.animate-on-scroll');
+        elements.forEach(element => {
+            const elementTop = element.getBoundingClientRect().top;
+            const windowHeight = window.innerHeight;
+
+            if (elementTop < windowHeight - 100) {
+                element.classList.add('animated');
+            }
+        });
+    };
+
+    // Initial animation check
+    animateOnScroll();
+
+    // Check on scroll
+    window.addEventListener('scroll', animateOnScroll);
+
+    // Add hover effects to table rows
+    const tableRows = document.querySelectorAll('tbody tr');
+    tableRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(5px)';
+            this.style.boxShadow = '0 5px 15px rgba(0, 0, 0, 0.1)';
+        });
+
+        row.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0)';
+            this.style.boxShadow = 'none';
+        });
+    });
+
+    // Add click effects to action buttons
+    const actionButtons = document.querySelectorAll('.view-all-btn, .quick-action-btn');
+    actionButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Add ripple effect
+            const ripple = document.createElement('span');
+            const rect = this.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = event.clientX - rect.left - size / 2;
+            const y = event.clientY - rect.top - size / 2;
+
+            ripple.style.cssText = `
+                position: absolute;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.5);
+                transform: scale(0);
+                animation: ripple-animation 0.6s linear;
+                width: ${size}px;
+                height: ${size}px;
+                top: ${y}px;
+                left: ${x}px;
+                pointer-events: none;
+            `;
+
+            this.appendChild(ripple);
+
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+    });
+
+    // Add CSS for ripple animation
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes ripple-animation {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Update dashboard every 30 seconds (placeholder for future AJAX updates)
+    setInterval(() => {
+        // Future AJAX call implementation
+        console.log('Dashboard refresh check...');
+    }, 30000);
+
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + 1: Go to pending orders
+        if ((e.ctrlKey || e.metaKey) && e.key === '1') {
+            e.preventDefault();
+            window.location.href = "{% url 'admin_order_list' %}?status=pending";
+        }
+        // Ctrl/Cmd + 2: Go to reports
+        if ((e.ctrlKey || e.metaKey) && e.key === '2') {
+            e.preventDefault();
+            window.location.href = "{% url 'admin_reports' %}";
+        }
+    });
+
+    // Add loading animation to stat cards on hover
+    const statCards = document.querySelectorAll('.stat-card');
+    statCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('.stat-icon i');
+            if (icon) {
+                icon.style.animation = 'spin 0.5s ease';
+                setTimeout(() => {
+                    icon.style.animation = '';
+                }, 500);
+            }
+        });
+    });
+
+    // Add CSS for spin animation
+    const spinStyle = document.createElement('style');
+    spinStyle.textContent = `
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    `;
+    document.head.appendChild(spinStyle);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Invoice {{ order.order_id }}</title>
+    <style>
+        body {
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 12px;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .invoice-header {
+            border-bottom: 2px solid #4a6fdc;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .company-info {
+            float: left;
+            width: 60%;
+        }
+        .invoice-info {
+            float: right;
+            width: 35%;
+            text-align: right;
+        }
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+        .section-title {
+            background-color: #f5f7ff;
+            padding: 8px 12px;
+            margin: 20px 0 10px;
+            font-weight: bold;
+            border-left: 4px solid #4a6fdc;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        th {
+            background-color: #f5f7ff;
+            text-align: left;
+            padding: 8px;
+            border: 1px solid #ddd;
+        }
+        td {
+            padding: 8px;
+            border: 1px solid #ddd;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .total-row {
+            font-weight: bold;
+            background-color: #f8f9fa;
+        }
+        .gst-info {
+            margin-top: 30px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+        }
+        .footer {
+            margin-top: 50px;
+            text-align: center;
+            font-size: 10px;
+            color: #666;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="invoice-header clearfix">
+        <div class="company-info">
+            <h1 style="color: #4a6fdc; margin: 0;">LapCart</h1>
+            <p style="margin: 5px 0;">
+                123 Tech Park, Electronic City<br>
+                Bengaluru, Karnataka - 560100<br>
+                Phone: +91 80 1234 5678<br>
+                Email: support@lapcart.com<br>
+                Website: www.lapcart.com
+            </p>
+        </div>
+
+        <div class="invoice-info">
+            <h2 style="color: #4a6fdc; margin: 0;">TAX INVOICE</h2>
+            <p style="margin: 5px 0;">
+                <strong>Invoice No:</strong> {{ order.order_id }}<br>
+                <strong>Invoice Date:</strong> {{ order.created_at|date:"d/m/Y" }}<br>
+                <strong>Order Date:</strong> {{ order.created_at|date:"d/m/Y" }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Billing & Shipping -->
+    <div class="clearfix">
+        <div style="float: left; width: 48%;">
+            <div class="section-title">BILL TO</div>
+            <p style="margin: 5px 0;">
+                <strong>{{ order.customer_name }}</strong><br>
+                {{ order.billing_address|default:order.shipping_address|linebreaks }}
+                Phone: {{ order.customer_phone }}<br>
+                Email: {{ order.customer_email }}
+            </p>
+            {% if order.gst_number %}
+            <p><strong>GSTIN:</strong> {{ order.gst_number }}</p>
+            {% endif %}
+        </div>
+
+        <div style="float: right; width: 48%;">
+            <div class="section-title">SHIP TO</div>
+            <p style="margin: 5px 0;">
+                <strong>{{ order.customer_name }}</strong><br>
+                {{ order.shipping_address|linebreaks }}
+                Phone: {{ order.customer_phone }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Order Items -->
+    <div class="section-title">ORDER DETAILS</div>
+    <table>
+        <thead>
+            <tr>
+                <th width="5%">#</th>
+                <th width="45%">Description</th>
+                <th width="10%" class="text-right">Price</th>
+                <th width="10%" class="text-right">Discounted</th>
+                <th width="10%" class="text-center">Qty</th>
+                <th width="10%" class="text-right">GST</th>
+                <th width="10%" class="text-right">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items.all %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ item.product.name }}<br>
+                    <small>{{ item.product.processor }}, {{ item.product.ram }}, {{ item.product.storage }}</small>
+                </td>
+                <td class="text-right">₹{{ item.price }}</td>
+                <td class="text-right">
+                    {% if item.discount_price %}
+                    ₹{{ item.discount_price }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-right">18%</td>
+                <td class="text-right">₹{{ item.total_price }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Totals -->
+    <div style="float: right; width: 40%; margin-top: 20px;">
+        <table>
+            <tr>
+                <td>Sub Total:</td>
+                <td class="text-right">₹{{ order.total_amount }}</td>
+            </tr>
+            <tr>
+                <td>Discount:</td>
+                <td class="text-right">-₹{{ order.discount_amount }}</td>
+            </tr>
+            <tr>
+                <td>Shipping:</td>
+                <td class="text-right">₹{{ order.shipping_charge }}</td>
+            </tr>
+            <tr>
+                <td>GST (18%):</td>
+                <td class="text-right">₹{{ order.tax_amount }}</td>
+            </tr>
+            <tr class="total-row">
+                <td><strong>TOTAL AMOUNT:</strong></td>
+                <td class="text-right"><strong>₹{{ order.final_amount }}</strong></td>
+            </tr>
+            <tr>
+                <td>Amount in Words:</td>
+                <td class="text-right"><small>Rupees {{ final_amount_words }} only</small></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- GST Information -->
+    <div class="gst-info clearfix">
+        <div style="float: left; width: 60%;">
+            <h4 style="margin: 0 0 10px;">GST SUMMARY</h4>
+            <table>
+                <tr>
+                    <th>HSN/SAC</th>
+                    <th>Taxable Value</th>
+                    <th>CGST (9%)</th>
+                    <th>SGST (9%)</th>
+                    <th>IGST (18%)</th>
+                    <th>Total Tax</th>
+                </tr>
+                <tr>
+                    <td>8471 30 00</td>
+                    <td class="text-right">₹{{ order.total_amount }}</td>
+                    <td class="text-right">₹{{ order.tax_amount }}</td>
+                    <td class="text-right">₹{{ order.tax_amount }}</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">₹{{ order.tax_amount }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div style="float: right; width: 35%;">
+            <h4 style="margin: 0 0 10px;">PAYMENT INFO</h4>
+            <p style="margin: 5px 0;">
+                <strong>Payment Mode:</strong> {{ order.get_payment_mode_display }}<br>
+                <strong>Payment Status:</strong> {{ order.get_payment_status_display }}<br>
+                <strong>Order Status:</strong> {{ order.get_order_status_display }}<br>
+                {% if order.payment_id %}
+                <strong>Payment ID:</strong> {{ order.payment_id }}<br>
+                {% endif %}
+                <strong>Invoice Type:</strong>
+                {% if order.is_gst_invoice %}Tax Invoice{% else %}Retail Invoice{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <!-- Terms & Footer -->
+    <div class="footer">
+        <p>
+            <strong>Terms & Conditions:</strong><br>
+            1. Goods sold are not returnable unless defective.<br>
+            2. Warranty as per manufacturer's terms.<br>
+            3. Subject to Bengaluru Jurisdiction.
+        </p>
+        <p>
+            This is a computer generated invoice. No signature required.<br>
+            Thank you for shopping with LapCart!
+        </p>
+        <p>
+            LapCart Pvt. Ltd. | GSTIN: 29AAACL1234M1Z5 | CIN: U72900KA2020PTC123456<br>
+            Registered Office: 123 Tech Park, Electronic City, Bengaluru - 560100
+        </p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,950 @@
+{% extends 'admin/layout.html' %}
+
+{% block title %}Order {{ order.order_id }} - Admin Panel{% endblock %}
+
+{% block content %}
+<style>
+    .order-header-card {
+        border-left: 5px solid;
+        border-radius: 10px;
+    }
+    .order-header-card.pending { border-color: #ffc107; }
+    .order-header-card.confirmed { border-color: #0dcaf0; }
+    .order-header-card.processing { border-color: #0d6efd; }
+    .order-header-card.shipped { border-color: #6f42c1; }
+    .order-header-card.delivered { border-color: #198754; }
+    .order-header-card.cancelled { border-color: #dc3545; }
+    
+    .info-card {
+        border-radius: 10px;
+        transition: transform 0.2s;
+    }
+    .info-card:hover {
+        transform: translateY(-2px);
+    }
+    .info-label {
+        color: #6c757d;
+        font-weight: 500;
+        min-width: 120px;
+    }
+    .info-value {
+        color: #212529;
+        font-weight: 400;
+    }
+    .product-image {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+    .action-btn {
+        min-width: 120px;
+    }
+    .timeline {
+        position: relative;
+        padding-left: 40px;
+    }
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 20px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background-color: #e9ecef;
+    }
+    .timeline-item {
+        position: relative;
+        padding-bottom: 20px;
+    }
+    .timeline-marker {
+        position: absolute;
+        left: -40px;
+        top: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+    }
+    .timeline-content {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+    .note-card {
+        background: #fff8e1;
+        border-left: 4px solid #ffc107;
+    }
+    .amount-cell {
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+    }
+    .status-badge-lg {
+        font-size: 0.9rem;
+        padding: 0.4em 1em;
+        min-width: 100px;
+    }
+    .address-box {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        border: 1px solid #e9ecef;
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'admin_order_list' %}">Orders</a></li>
+            <li class="breadcrumb-item active">Order {{ order.order_id }}</li>
+        </ol>
+    </nav>
+
+    <!-- Order Header -->
+    <div class="card order-header-card {{ order.order_status }} mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <div class="bg text-white rounded-circle d-flex align-items-center justify-content-center"
+                                 style="width: 50px; height: 50px;">
+                                <i class="fas fa-{% if order.order_status == 'pending' %}clock
+                                    {% elif order.order_status == 'confirmed' %}check-circle
+                                    {% elif order.order_status == 'processing' %}cogs
+                                    {% elif order.order_status == 'shipped' %}truck
+                                    {% elif order.order_status == 'delivered' %}check-circle
+                                    {% else %}times-circle{% endif %} fa-lg"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="mb-1">Order #{{ order.order_id }}</h3>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="status-badge-lg badge ">
+                                    {{ order.get_order_status_display }}
+                                </span>
+                                <span class="badge ">
+                                    {{ order.get_payment_status_display }}
+                                </span>
+                                <span class="text-muted">
+                                    <i class="far fa-calendar me-1"></i>
+                                    {{ order.created_at|date:"d M Y, h:i A" }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-md-end gap-2 mt-3 mt-md-0">
+                        <div class="text-end">
+                            <h4 class="text-primary mb-1">₹{{ order.final_amount|floatformat:2 }}</h4>
+                            <small class="text-muted">Total Amount</small>
+                        </div>
+                        <div class="vr mx-3"></div>
+                        <div class="text-end">
+                            <div class="mb-1">
+                                <span class="badge bg-light text-dark">
+                                    {{ order.items.count }} items
+                                </span>
+                            </div>
+                            <small class="text-muted">{{ order.get_payment_mode_display }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Order Details -->
+        <div class="col-lg-8">
+            <!-- Order Items -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-box me-2"></i>Order Items</h5>
+                    <span class="badge bg-primary">{{ order.items.count }} items</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="60%">Product</th>
+                                    <th class="text-center">Price</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order_items %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" 
+                                                 class="product-image me-3" 
+                                                 alt="{{ item.product.name }}">
+                                            {% else %}
+                                            <div class="product-image bg-light me-3 d-flex align-items-center justify-content-center">
+                                                <i class="fas fa-laptop text-muted"></i>
+                                            </div>
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-1">{{ item.product.name }}</h6>
+                                                <small class="text-muted d-block">
+                                                    {{ item.product.processor }}, {{ item.product.ram }}
+                                                </small>
+                                                <small class="text-muted">
+                                                    SKU: PROD{{ item.product.id|stringformat:"06d" }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if item.discount_price %}
+                                        <div>₹{{ item.discount_price }}</div>
+                                        <small class="text-muted"><del>₹{{ item.price }}</del></small>
+                                        {% else %}
+                                        ₹{{ item.price }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary">{{ item.quantity }}</span>
+                                    </td>
+                                    <td class="text-end amount-cell">₹{{ item.total_price }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Stock deducted on order placement
+                            </small>
+                        </div>
+                        <div class="col-md-4">
+                            <table class="table table-sm mb-0">
+                                <tr>
+                                    <td>Subtotal:</td>
+                                    <td class="text-end">₹{{ order.total_amount }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Discount:</td>
+                                    <td class="text-end">-₹{{ order.discount_amount }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Shipping:</td>
+                                    <td class="text-end">₹{{ order.shipping_charge }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Tax (GST):</td>
+                                    <td class="text-end">₹{{ order.tax_amount }}</td>
+                                </tr>
+                                <tr class="table-active">
+                                    <th>Total:</th>
+                                    <th class="text-end">₹{{ order.final_amount }}</th>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Tracking -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Order Tracking</h5>
+
+                </div>
+                <div class="card-body">
+                    {% if tracking_history %}
+                    <div class="timeline">
+                        {% for track in tracking_history %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-{% if forloop.first %}primary{% else %}light{% endif %} 
+                                text-{% if forloop.first %}white{% else %}dark{% endif %}">
+                                <i class="fas fa-{% if 'placed' in track.status|lower %}shopping-cart
+                                    {% elif 'payment' in track.status|lower %}credit-card
+                                    {% elif 'processing' in track.status|lower %}cogs
+                                    {% elif 'shipped' in track.status|lower %}truck
+                                    {% elif 'delivered' in track.status|lower %}check-circle
+                                    {% elif 'cancelled' in track.status|lower %}times-circle
+                                    {% else %}info-circle{% endif %}"></i>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">{{ track.status }}</h6>
+                                        <p class="mb-1 text-muted">{{ track.description }}</p>
+                                        {% if track.location %}
+                                        <p class="mb-0">
+                                            <i class="fas fa-map-marker-alt text-primary"></i>
+                                            <small>{{ track.location }}</small>
+                                        </p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-end">
+                                        <small class="text-muted d-block">{{ track.created_at|date:"d M, Y" }}</small>
+                                        <small class="text-muted">{{ track.created_at|time:"h:i A" }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                        <h5>No tracking information</h5>
+                        <p class="text-muted">Add tracking updates to keep customer informed</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Admin Notes -->
+
+        </div>
+
+        <!-- Right Column: Actions & Info -->
+        <div class="col-lg-4">
+            <!-- Quick Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        {% if order.order_status != 'cancelled' and order.order_status != 'delivered' %}
+                        <!-- Status Update Dropdown -->
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary w-100 dropdown-toggle" type="button" 
+                                    data-bs-toggle="dropdown">
+                                <i class="fas fa-sync-alt me-2"></i>Update Status
+                            </button>
+                            <ul class="dropdown-menu w-100">
+                                <li><h6 class="dropdown-header">Change Status To:</h6></li>
+                                {% for status_value, status_label in status_choices %}
+                                {% if status_value != order.order_status %}
+                                <li>
+                                    <button class="dropdown-item" type="button" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#statusModal"
+                                            data-status="{{ status_value }}"
+                                            data-status-label="{{ status_label }}">
+                                        {% if status_value == 'pending' %}<i class="fas fa-clock text-warning me-2"></i>
+                                        {% elif status_value == 'confirmed' %}<i class="fas fa-check-circle text-info me-2"></i>
+                                        {% elif status_value == 'processing' %}<i class="fas fa-cog text-primary me-2"></i>
+                                        {% elif status_value == 'shipped' %}<i class="fas fa-truck text-primary me-2"></i>
+                                        {% elif status_value == 'delivered' %}<i class="fas fa-check-circle text-success me-2"></i>
+                                        {% elif status_value == 'cancelled' %}<i class="fas fa-times-circle text-danger me-2"></i>
+                                        {% endif %}
+                                        {{ status_label }}
+                                    </button>
+                                </li>
+                                {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        
+                        <!-- Payment Status Update -->
+                        <div class="dropdown">
+                            <button class="btn btn-outline-success w-100 dropdown-toggle" type="button" 
+                                    data-bs-toggle="dropdown">
+                                <i class="fas fa-credit-card me-2"></i>Update Payment
+                            </button>
+                            <ul class="dropdown-menu w-100">
+                                <li><h6 class="dropdown-header">Payment Status:</h6></li>
+                                {% for status_value, status_label in payment_status_choices %}
+                                {% if status_value != order.payment_status %}
+                                <li>
+                                    <button class="dropdown-item" type="button" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#paymentModal"
+                                            data-status="{{ status_value }}"
+                                            data-status-label="{{ status_label }}">
+                                        {% if status_value == 'pending' %}<i class="fas fa-clock text-warning me-2"></i>
+                                        {% elif status_value == 'completed' %}<i class="fas fa-check-circle text-success me-2"></i>
+                                        {% elif status_value == 'failed' %}<i class="fas fa-times-circle text-danger me-2"></i>
+                                        {% elif status_value == 'refunded' %}<i class="fas fa-undo text-info me-2"></i>
+                                        {% endif %}
+                                        {{ status_label }}
+                                    </button>
+                                </li>
+                                {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        
+                        <!-- Delivery Assignment -->
+                        {% if order.order_status == 'processing' %}
+                        <button class="btn btn-outline-info" type="button" 
+                                data-bs-toggle="modal" data-bs-target="#assignDeliveryModal">
+                            <i class="fas fa-truck me-2"></i>Assign Delivery
+                        </button>
+                        {% endif %}
+                        
+                        <!-- Mark as Delivered -->
+                        {% if order.order_status == 'shipped' %}
+                        <button class="btn btn-success" type="button" 
+                                data-bs-toggle="modal" data-bs-target="#deliverModal">
+                            <i class="fas fa-check-circle me-2"></i>Mark as Delivered
+                        </button>
+                        {% endif %}
+                        
+                        <!-- Cancel Order -->
+                        {% if order.order_status != 'cancelled' %}
+                        <button class="btn btn-outline-danger" type="button" 
+                                data-bs-toggle="modal" data-bs-target="#cancelModal">
+                            <i class="fas fa-times-circle me-2"></i>Cancel Order
+                        </button>
+                        {% endif %}
+                        
+                        {% else %}
+                        <!-- For completed/cancelled orders -->
+                        <button class="btn btn-secondary" disabled>
+                            <i class="fas fa-lock me-2"></i>Order {{ order.get_order_status_display }}
+                        </button>
+                        {% endif %}
+                        
+                        <!-- Generate Invoice -->
+                        <a href="{% url 'download_invoice' order.id %}" 
+                           class="btn btn-outline-primary" target="_blank">
+                            <i class="fas fa-file-invoice me-2"></i>Download Invoice
+                        </a>
+                        
+                        <!-- Back to List -->
+                        <a href="{% url 'admin_order_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Orders
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>Customer Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="info-label">Name</div>
+                        <div class="info-value">{{ order.customer_name }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="info-label">Email</div>
+                        <div class="info-value">
+                            <a href="mailto:{{ order.customer_email }}">{{ order.customer_email }}</a>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="info-label">Phone</div>
+                        <div class="info-value">
+                            <a href="tel:{{ order.customer_phone }}">{{ order.customer_phone }}</a>
+                        </div>
+                    </div>
+                    {% if order.user %}
+                    <div class="mb-3">
+                        <div class="info-label">Account</div>
+                        <div class="info-value">
+                            <span class="badge bg-success">Registered User</span>
+                            <small class="text-muted d-block">{{ order.user.username }}</small>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="mb-3">
+                        <div class="info-label">Account</div>
+                        <div class="info-value">
+                            <span class="badge bg-warning">Guest Order</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if order.gst_number %}
+                    <div class="mb-3">
+                        <div class="info-label">GST Number</div>
+                        <div class="info-value">{{ order.gst_number }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Shipping & Billing -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-map-marked-alt me-2"></i>Address Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-truck text-primary me-2"></i>Shipping Address
+                        </h6>
+                        <div class="address-box">
+                            <strong>{{ order.customer_name }}</strong><br>
+                            {{ order.shipping_address|linebreaks }}
+                            <div class="mt-2">
+                                <i class="fas fa-phone text-primary"></i>
+                                {{ order.customer_phone }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h6 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-file-invoice text-primary me-2"></i>Billing Address
+                        </h6>
+                        <div class="address-box">
+                            {% if order.billing_address %}
+                                <strong>{{ order.customer_name }}</strong><br>
+                                {{ order.billing_address|linebreaks }}
+                            {% else %}
+                                <em class="text-muted">Same as shipping address</em>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Information -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Order Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="info-label">Order ID</div>
+                        <div class="info-value font-monospace">{{ order.order_id }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="info-label">Order Date</div>
+                        <div class="info-value">{{ order.created_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="info-label">Payment Mode</div>
+                        <div class="info-value">{{ order.get_payment_mode_display }}</div>
+                    </div>
+                    {% if order.payment_id %}
+                    <div class="mb-3">
+                        <div class="info-label">Payment ID</div>
+                        <div class="info-value">{{ order.payment_id }}</div>
+                    </div>
+                    {% endif %}
+                    {% if order.cancelled_at %}
+                    <div class="mb-3">
+                        <div class="info-label">Cancelled At</div>
+                        <div class="info-value">{{ order.cancelled_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    {% if order.cancellation_reason %}
+                    <div class="mb-3">
+                        <div class="info-label">Cancellation Reason</div>
+                        <div class="info-value">{{ order.cancellation_reason }}</div>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                    {% if order.notes %}
+                    <div class="mb-3">
+                        <div class="info-label">Customer Notes</div>
+                        <div class="info-value">{{ order.notes }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Admin Order Info -->
+                    {% if admin_order %}
+                    <hr>
+                    <div class="mb-3">
+                        <div class="info-label">Priority</div>
+                        <div class="info-value">{{ admin_order.get_priority_display }}</div>
+                    </div>
+                    {% if admin_order.assigned_to %}
+                    <div class="mb-3">
+                        <div class="info-label">Assigned To</div>
+                        <div class="info-value">{{ admin_order.assigned_to.get_full_name|default:admin_order.assigned_to.username }}</div>
+                    </div>
+                    {% endif %}
+                    {% if admin_order.estimated_delivery_time %}
+                    <div class="mb-3">
+                        <div class="info-label">Est. Delivery</div>
+                        <div class="info-value">{{ admin_order.estimated_delivery_time|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    {% endif %}
+                    {% if admin_order.actual_delivery_time %}
+                    <div class="mb-3">
+                        <div class="info-label">Actual Delivery</div>
+                        <div class="info-value">{{ admin_order.actual_delivery_time|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                    
+                    <!-- Delivery Assignment -->
+                    {% if delivery_assignment %}
+                    <hr>
+                    <div class="mb-3">
+                        <div class="info-label">Delivery Agent</div>
+                        <div class="info-value">
+                            <strong>{{ delivery_assignment.agent.name }}</strong><br>
+                            <small class="text-muted">{{ delivery_assignment.agent.phone }}</small>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="info-label">Assigned By</div>
+                        <div class="info-value">{{ delivery_assignment.assigned_by.username }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="info-label">Assigned On</div>
+                        <div class="info-value">{{ delivery_assignment.assigned_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    {% if delivery_assignment.delivered_at %}
+                    <div class="mb-3">
+                        <div class="info-label">Delivered On</div>
+                        <div class="info-value">{{ delivery_assignment.delivered_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Update Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'admin_update_order_status' order.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Update Order Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Update order <strong>{{ order.order_id }}</strong> status to:</p>
+                    <div class="mb-3">
+                        <select class="form-select" name="status" id="statusSelect" required>
+                            <option value="">-- Select Status --</option>
+                            {% for status_value, status_label in status_choices %}
+                            <option value="{{ status_value }}" 
+                                    {% if status_value == order.order_status %}selected{% endif %}>
+                                {{ status_label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control" name="notes" rows="3" 
+                                  placeholder="Add notes about this status change..."></textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        This will create a tracking entry and notify the customer.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Status Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'admin_update_payment_status' order.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Update Payment Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Payment Status</label>
+                        <select class="form-select" name="payment_status" required>
+                            <option value="">-- Select Status --</option>
+                            {% for status_value, status_label in payment_status_choices %}
+                            <option value="{{ status_value }}" 
+                                    {% if status_value == order.payment_status %}selected{% endif %}>
+                                {{ status_label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment ID/Reference</label>
+                        <input type="text" class="form-control" name="payment_id" 
+                               value="{{ order.payment_id|default:'' }}"
+                               placeholder="Payment gateway reference ID">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control" name="notes" rows="2" 
+                                  placeholder="Add payment notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Delivery Modal -->
+<div class="modal fade" id="assignDeliveryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'admin_assign_delivery' order.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Assign to Delivery Agent</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Assign order <strong>{{ order.order_id }}</strong> to delivery agent:</p>
+                    <div class="mb-3">
+                        <select class="form-select" name="agent_id" required>
+                            <option value="">-- Select Delivery Agent --</option>
+                            <!-- This would be populated with delivery agents -->
+                            <option value="1">Rajesh Kumar (9876543210)</option>
+                            <option value="2">Amit Sharma (9876543211)</option>
+                            <option value="3">Suresh Patel (9876543212)</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Order will be marked as "Processing" after assignment.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Assign to Agent</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Mark as Delivered Modal -->
+<div class="modal fade" id="deliverModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'admin_mark_delivered' order.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Mark as Delivered</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Confirm delivery of order <strong>{{ order.order_id }}</strong>?</p>
+                    <div class="mb-3">
+                        <label class="form-label">Delivery Notes (Optional)</label>
+                        <textarea class="form-control" name="delivery_notes" rows="3" 
+                                  placeholder="Add delivery notes..."></textarea>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        This action cannot be undone. Make sure order has been delivered to customer.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Mark as Delivered</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'admin_cancel_order' order.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Cancel Order</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel order <strong>{{ order.order_id }}</strong>?</p>
+                    <div class="mb-3">
+                        <label class="form-label">Cancellation Reason *</label>
+                        <textarea class="form-control" name="reason" rows="3" 
+                                  placeholder="Reason for cancellation..." required></textarea>
+                    </div>
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>This action cannot be undone.</strong> Stock will be restored to inventory.
+                        {% if order.payment_status == 'completed' %}
+                        <br><strong>Refund will be initiated automatically.</strong>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Keep Order</button>
+                    <button type="submit" class="btn btn-danger">Yes, Cancel Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Tracking Modal -->
+<div class="modal fade" id="addTrackingModal" tabindex="-1">
+
+</div>
+
+<!-- Edit Admin Order Modal -->
+<div class="modal fade" id="editAdminOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{% url 'admin_update_admin_order' order.id %}">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Order Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" name="priority">
+                                <option value="1" {% if admin_order.priority == 1 %}selected{% endif %}>Normal</option>
+                                <option value="2" {% if admin_order.priority == 2 %}selected{% endif %}>High</option>
+                                <option value="3" {% if admin_order.priority == 3 %}selected{% endif %}>Urgent</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Assign To</label>
+                            <select class="form-select" name="assigned_to">
+                                <option value="">-- Not Assigned --</option>
+                                <!-- This would be populated with admin users -->
+                                <option value="1" {% if admin_order.assigned_to.id == 1 %}selected{% endif %}>Admin User 1</option>
+                                <option value="2" {% if admin_order.assigned_to.id == 2 %}selected{% endif %}>Admin User 2</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Est. Pickup Time</label>
+                            <input type="datetime-local" class="form-control" name="estimated_pickup_time" 
+                                   value="{{ admin_order.estimated_pickup_time|date:'Y-m-d\TH:i'|default:'' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Est. Delivery Time</label>
+                            <input type="datetime-local" class="form-control" name="estimated_delivery_time" 
+                                   value="{{ admin_order.estimated_delivery_time|date:'Y-m-d\TH:i'|default:'' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set status in modal when clicked from dropdown
+        document.querySelectorAll('[data-bs-target="#statusModal"]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const status = this.dataset.status;
+                const statusLabel = this.dataset.statusLabel;
+                document.getElementById('statusSelect').value = status;
+            });
+        });
+        
+        // Set payment status in modal when clicked from dropdown
+        document.querySelectorAll('[data-bs-target="#paymentModal"]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const status = this.dataset.status;
+                const statusLabel = this.dataset.statusLabel;
+                document.querySelector('#paymentModal select[name="payment_status"]').value = status;
+            });
+        });
+        
+        // Auto-refresh every 30 seconds if order is not completed/cancelled
+        {% if order.order_status not in 'delivered,cancelled' %}
+        setInterval(() => {
+            // Check if any modal is open
+            if (!document.querySelector('.modal.show')) {
+                location.reload();
+            }
+        }, 30000);
+        {% endif %}
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+S to save note
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                const noteForm = document.querySelector('form[action*="add-note"]');
+                if (noteForm) {
+                    noteForm.querySelector('button[type="submit"]').click();
+                }
+            }
+            // Esc to close modals
+            if (e.key === 'Escape') {
+                const openModal = document.querySelector('.modal.show');
+                if (openModal) {
+                    const modal = bootstrap.Modal.getInstance(openModal);
+                    modal.hide();
+                }
+            }
+        });
+        
+        // Print invoice
+        function printInvoice() {
+            const printWindow = window.open('{% url 'download_invoice' order.id %}', '_blank');
+            printWindow.onload = function() {
+                printWindow.print();
+            };
+        }
+        
+        // Add print button listener
+        const printBtn = document.getElementById('printInvoiceBtn');
+        if (printBtn) {
+            printBtn.addEventListener('click', printInvoice);
+        }
+    });
+    
+    // Copy order ID to clipboard
+    function copyOrderId() {
+        const orderId = '{{ order.order_id }}';
+        navigator.clipboard.writeText(orderId).then(() => {
+            // Show toast notification
+            const toast = document.createElement('div');
+            toast.className = 'position-fixed bottom-0 end-0 p-3';
+            toast.innerHTML = `
+                <div class="toast show" role="alert">
+                    <div class="toast-header bg-success text-white">
+                        <i class="fas fa-check me-2"></i>
+                        <strong class="me-auto">Copied!</strong>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                    </div>
+                    <div class="toast-body">
+                        Order ID copied to clipboard
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        });
+    }
+</script>
+{% endblock %}

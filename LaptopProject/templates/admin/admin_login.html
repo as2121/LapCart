@@ -1,0 +1,911 @@
+{% extends 'admin/layout.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+    /* Professional Color Grading */
+    :root {
+        --primary: #667eea;
+        --primary-dark: #764ba2;
+        --secondary: #4facfe;
+        --secondary-dark: #00f2fe;
+        --success: #43e97b;
+        --success-dark: #38f9d7;
+        --warning: #feca57;
+        --warning-dark: #ff9ff3;
+        --danger: #ff6b6b;
+        --danger-dark: #ee5a24;
+        --dark: #2c3e50;
+        --light: #f8f9fa;
+        --muted: #6c757d;
+    }
+
+    /* Login Container with Animated Background */
+    .login-container {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #1a1f35 0%, #0d1220 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Animated Background Elements */
+    .login-container::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background:
+            radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+            radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.12) 0%, transparent 50%),
+            radial-gradient(circle at 40% 40%, rgba(67, 233, 123, 0.08) 0%, transparent 50%);
+        animation: floatBackground 20s ease-in-out infinite;
+        z-index: 1;
+    }
+
+    @keyframes floatBackground {
+        0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+        33% { transform: translate(50px, -50px) rotate(120deg); }
+        66% { transform: translate(-30px, 30px) rotate(240deg); }
+    }
+
+    /* Grid Background */
+    .grid-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-image:
+            linear-gradient(rgba(102, 126, 234, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(102, 126, 234, 0.05) 1px, transparent 1px);
+        background-size: 50px 50px;
+        opacity: 0.3;
+        z-index: 1;
+    }
+
+    /* Login Card */
+    .login-card {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        border-radius: 30px;
+        padding: 60px 50px;
+        box-shadow:
+            0 35px 80px rgba(0, 0, 0, 0.4),
+            0 0 0 1px rgba(255, 255, 255, 0.15),
+            inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        position: relative;
+        z-index: 2;
+        animation: cardSlideIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        max-width: 480px;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .login-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    }
+
+    @keyframes cardSlideIn {
+        from {
+            opacity: 0;
+            transform: translateY(60px) scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* Header Section */
+    .login-header {
+        text-align: center;
+        margin-bottom: 50px;
+        position: relative;
+    }
+
+    .login-logo {
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        border-radius: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 30px;
+        color: white;
+        font-weight: 800;
+        font-size: 42px;
+        box-shadow:
+            0 20px 45px rgba(102, 126, 234, 0.5),
+            0 0 0 10px rgba(102, 126, 234, 0.1);
+        animation: logoPulse 3s ease-in-out infinite;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .login-logo::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: linear-gradient(
+            45deg,
+            transparent,
+            rgba(255, 255, 255, 0.1),
+            transparent
+        );
+        transform: rotate(45deg);
+        animation: shine 3s ease-in-out infinite;
+    }
+
+    @keyframes logoPulse {
+        0%, 100% {
+            transform: scale(1) rotate(0deg);
+            box-shadow: 0 20px 45px rgba(102, 126, 234, 0.5);
+        }
+        50% {
+            transform: scale(1.05) rotate(5deg);
+            box-shadow: 0 30px 60px rgba(102, 126, 234, 0.6);
+        }
+    }
+
+    @keyframes shine {
+        0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+        100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+    }
+
+    .login-title {
+        font-size: 2.8rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 15px;
+        letter-spacing: -0.5px;
+    }
+
+    .login-subtitle {
+        color: var(--muted);
+        font-size: 1.2rem;
+        font-weight: 400;
+        max-width: 300px;
+        margin: 0 auto;
+        line-height: 1.6;
+    }
+
+    /* Form Styles */
+    .login-form {
+        margin-top: 40px;
+    }
+
+    .form-group {
+        margin-bottom: 30px;
+        position: relative;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--dark);
+        margin-bottom: 12px;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        letter-spacing: -0.3px;
+    }
+
+    .form-label i {
+        color: var(--primary);
+        font-size: 1.1rem;
+        width: 24px;
+        text-align: center;
+    }
+
+    .input-group {
+        position: relative;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 20px 24px;
+        border: 2px solid #e9ecef;
+        border-radius: 15px;
+        font-size: 1.1rem;
+        font-weight: 500;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        background: #f8fafc;
+        color: var(--dark);
+        height: 60px;
+    }
+
+    .form-control:focus {
+        border-color: var(--primary);
+        background: white;
+        transform: translateY(-3px);
+        box-shadow:
+            0 15px 30px rgba(102, 126, 234, 0.15),
+            0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-control.is-invalid {
+        border-color: var(--danger);
+        background: linear-gradient(135deg, rgba(255, 107, 107, 0.05), transparent);
+        animation: shake 0.5s ease-in-out;
+    }
+
+    .form-control.is-valid {
+        border-color: var(--success);
+        background: linear-gradient(135deg, rgba(67, 233, 123, 0.05), transparent);
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+        20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+
+    /* Password Toggle */
+    .password-toggle {
+        position: absolute;
+        right: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: all 0.3s ease;
+        padding: 10px;
+        border-radius: 12px;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 3;
+    }
+
+    .password-toggle:hover {
+        color: var(--primary);
+        background: rgba(102, 126, 234, 0.1);
+        transform: translateY(-50%) scale(1.1);
+    }
+
+    /* Error Messages */
+    .invalid-feedback {
+        display: block;
+        color: var(--danger);
+        font-size: 0.9rem;
+        margin-top: 10px;
+        font-weight: 500;
+        padding: 10px 15px;
+        background: linear-gradient(135deg, rgba(255, 107, 107, 0.1), transparent);
+        border-radius: 10px;
+        border-left: 4px solid var(--danger);
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Alert Messages */
+    .alert {
+        border-radius: 15px;
+        padding: 20px 25px;
+        margin-bottom: 30px;
+        border: none;
+        font-weight: 500;
+        animation: slideDown 0.5s ease;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .alert-danger {
+        background: linear-gradient(135deg, var(--danger), var(--danger-dark));
+        color: white;
+        box-shadow: 0 15px 35px rgba(255, 107, 107, 0.3);
+    }
+
+    .alert-danger i {
+        font-size: 1.3rem;
+        margin-right: 12px;
+    }
+
+    /* Submit Button */
+    .submit-btn {
+        width: 100%;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        border-radius: 15px;
+        padding: 22px 30px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.3);
+        position: relative;
+        overflow: hidden;
+        margin-top: 20px;
+        letter-spacing: 0.5px;
+    }
+
+    .submit-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.7s;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 25px 50px rgba(102, 126, 234, 0.4);
+    }
+
+    .submit-btn:hover::before {
+        left: 100%;
+    }
+
+    .submit-btn:active {
+        transform: translateY(-2px);
+    }
+
+    .submit-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+
+    /* Security Badge */
+    .security-badge {
+        text-align: center;
+        margin-top: 40px;
+        padding: 20px;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.08), rgba(118, 75, 162, 0.08));
+        border-radius: 15px;
+        border: 1px solid rgba(102, 126, 234, 0.2);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .security-badge::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary), var(--success));
+    }
+
+    .security-text {
+        color: var(--muted);
+        font-size: 0.95rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .security-text i {
+        color: var(--success);
+        font-size: 1.2rem;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+
+    /* Floating Elements */
+    .floating-elements {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .floating-element {
+        position: absolute;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        border-radius: 50%;
+        animation: floatElement 20s infinite linear;
+        backdrop-filter: blur(2px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    @keyframes floatElement {
+        0% {
+            transform: translateY(100vh) rotate(0deg) scale(0.5);
+            opacity: 0;
+        }
+        10% {
+            opacity: 0.4;
+        }
+        90% {
+            opacity: 0.4;
+        }
+        100% {
+            transform: translateY(-100px) rotate(720deg) scale(1.2);
+            opacity: 0;
+        }
+    }
+
+    /* Enhanced Input Focus Effect */
+    .input-focus-effect {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+        transition: all 0.3s ease;
+        transform: translateX(-50%);
+        border-radius: 3px;
+    }
+
+    .form-control:focus ~ .input-focus-effect {
+        width: 100%;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .login-container {
+            padding: 15px;
+        }
+
+        .login-card {
+            padding: 50px 40px;
+            margin: 20px;
+            border-radius: 25px;
+        }
+
+        .login-logo {
+            width: 90px;
+            height: 90px;
+            font-size: 38px;
+            border-radius: 22px;
+        }
+
+        .login-title {
+            font-size: 2.4rem;
+        }
+
+        .login-subtitle {
+            font-size: 1.1rem;
+        }
+
+        .form-control {
+            padding: 18px 20px;
+            height: 56px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .login-card {
+            padding: 40px 30px;
+            border-radius: 22px;
+        }
+
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            font-size: 34px;
+            border-radius: 20px;
+        }
+
+        .login-title {
+            font-size: 2rem;
+        }
+
+        .login-subtitle {
+            font-size: 1rem;
+        }
+
+        .form-control {
+            padding: 16px 18px;
+            height: 52px;
+        }
+
+        .submit-btn {
+            padding: 20px;
+            font-size: 1.1rem;
+        }
+    }
+
+    /* Loading Animation */
+    .btn-loading {
+        position: relative;
+        color: transparent !important;
+    }
+
+    .btn-loading::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 24px;
+        height: 24px;
+        margin: -12px 0 0 -12px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Success Animation */
+    .success-animation {
+        animation: successPop 0.5s ease;
+    }
+
+    @keyframes successPop {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <!-- Grid Background -->
+    <div class="grid-bg"></div>
+
+    <!-- Floating Background Elements -->
+    <div class="floating-elements" id="floatingElements"></div>
+
+    <!-- Login Card -->
+    <div class="login-card">
+        <!-- Header -->
+        <div class="login-header">
+            <div class="login-logo">
+                <i class="fas fa-lock"></i>
+            </div>
+            <h1 class="login-title">Secure Admin Login</h1>
+            <p class="login-subtitle">Access your financial management dashboard securely</p>
+        </div>
+
+        <!-- Login Form -->
+        <form method="post" novalidate class="login-form" id="loginForm">
+            {% csrf_token %}
+
+            <!-- Display Django Messages -->
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        {{ msg }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Username Field -->
+            <div class="form-group">
+                <label for="id_username" class="form-label">
+                    <i class="fas fa-user"></i>Admin Username
+                </label>
+                <div class="input-group">
+                    <input type="text"
+                           name="username"
+                           class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                           id="id_username"
+                           placeholder="Enter your admin username"
+                           required
+                           autocomplete="username"
+                           autofocus>
+                    <div class="input-focus-effect"></div>
+                </div>
+                {% for error in form.username.errors %}
+                    <div class="invalid-feedback">
+                        <i class="fas fa-exclamation-circle me-2"></i>{{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Password Field -->
+            <div class="form-group">
+                <label for="id_password" class="form-label">
+                    <i class="fas fa-key"></i>Password
+                </label>
+                <div class="input-group">
+                    <input type="password"
+                           name="password"
+                           class="form-control {% if form.password.errors %}is-invalid{% endif %}"
+                           id="id_password"
+                           placeholder="Enter your password"
+                           required
+                           autocomplete="current-password">
+                    <div class="input-focus-effect"></div>
+
+                    <!-- Password Toggle Button -->
+                    <button type="button" class="password-toggle" id="passwordToggle">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+                {% for error in form.password.errors %}
+                    <div class="invalid-feedback">
+                        <i class="fas fa-exclamation-circle me-2"></i>{{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="submit-btn" id="submitBtn">
+                <i class="fas fa-sign-in-alt me-3"></i>Sign In to Dashboard
+            </button>
+
+            <!-- Security Badge -->
+            <div class="security-badge">
+                <p class="security-text">
+                    <i class="fas fa-shield-alt"></i>
+                    Protected by 256-bit SSL Encryption
+                </p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Password toggle functionality
+    const passwordToggle = document.getElementById('passwordToggle');
+    const passwordInput = document.getElementById('id_password');
+
+    passwordToggle.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+
+        // Animate toggle
+        this.classList.add('success-animation');
+        setTimeout(() => this.classList.remove('success-animation'), 500);
+
+        // Toggle eye icon
+        const icon = this.querySelector('i');
+        if (type === 'text') {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    });
+
+    // Create floating elements
+    function createFloatingElements() {
+        const container = document.getElementById('floatingElements');
+        const elementCount = 12;
+
+        for (let i = 0; i < elementCount; i++) {
+            const element = document.createElement('div');
+            element.className = 'floating-element';
+
+            const size = Math.random() * 80 + 30;
+            const left = Math.random() * 100;
+            const animationDuration = Math.random() * 25 + 20;
+            const animationDelay = Math.random() * 10;
+
+            element.style.width = `${size}px`;
+            element.style.height = `${size}px`;
+            element.style.left = `${left}%`;
+            element.style.animationDuration = `${animationDuration}s`;
+            element.style.animationDelay = `${animationDelay}s`;
+
+            // Add random gradient
+            const colors = [
+                'rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1)',
+                'rgba(79, 172, 254, 0.1), rgba(0, 242, 254, 0.1)',
+                'rgba(67, 233, 123, 0.1), rgba(56, 249, 215, 0.1)'
+            ];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            element.style.background = `linear-gradient(135deg, ${randomColor})`;
+
+            container.appendChild(element);
+        }
+    }
+
+    // Real-time input validation
+    const inputs = document.querySelectorAll('.form-control');
+    const submitBtn = document.getElementById('submitBtn');
+    const form = document.getElementById('loginForm');
+
+    inputs.forEach(input => {
+        // Add focus effects
+        input.addEventListener('focus', function() {
+            this.parentElement.parentElement.classList.add('focused');
+        });
+
+        input.addEventListener('blur', function() {
+            this.parentElement.parentElement.classList.remove('focused');
+            validateInput(this);
+        });
+
+        // Validate on input
+        input.addEventListener('input', function() {
+            validateInput(this);
+        });
+    });
+
+    function validateInput(input) {
+        const value = input.value.trim();
+        const formGroup = input.closest('.form-group');
+
+        // Remove existing validation states
+        input.classList.remove('is-valid', 'is-invalid');
+
+        if (value === '') {
+            input.classList.add('is-invalid');
+            showError(input, 'This field is required');
+        } else {
+            input.classList.add('is-valid');
+            hideError(input);
+        }
+
+        // Special validation for password
+        if (input.type === 'password' && value.length > 0 && value.length < 6) {
+            input.classList.remove('is-valid');
+            input.classList.add('is-invalid');
+            showError(input, 'Password must be at least 6 characters');
+        }
+
+        updateSubmitButton();
+    }
+
+    function showError(input, message) {
+        let errorDiv = input.parentElement.nextElementSibling;
+
+        if (!errorDiv || !errorDiv.classList.contains('invalid-feedback')) {
+            errorDiv = document.createElement('div');
+            errorDiv.className = 'invalid-feedback';
+            input.parentElement.parentElement.appendChild(errorDiv);
+        }
+
+        errorDiv.innerHTML = `<i class="fas fa-exclamation-circle me-2"></i>${message}`;
+    }
+
+    function hideError(input) {
+        const errorDiv = input.parentElement.nextElementSibling;
+        if (errorDiv && errorDiv.classList.contains('invalid-feedback')) {
+            errorDiv.remove();
+        }
+    }
+
+    function updateSubmitButton() {
+        const allValid = Array.from(inputs).every(input =>
+            input.classList.contains('is-valid') &&
+            !input.classList.contains('is-invalid')
+        );
+
+        submitBtn.disabled = !allValid;
+    }
+
+    // Form submission with loading state
+    form.addEventListener('submit', function(e) {
+        // Validate all inputs first
+        inputs.forEach(input => validateInput(input));
+
+        const allValid = Array.from(inputs).every(input =>
+            input.classList.contains('is-valid') &&
+            !input.classList.contains('is-invalid')
+        );
+
+        if (!allValid) {
+            e.preventDefault();
+
+            // Show error animation
+            const invalidInputs = Array.from(inputs).filter(input =>
+                input.classList.contains('is-invalid')
+            );
+
+            invalidInputs.forEach(input => {
+                input.classList.add('error-shake');
+                setTimeout(() => input.classList.remove('error-shake'), 500);
+            });
+
+            return;
+        }
+
+        // Show loading state
+        const originalHtml = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="btn-loading"></span>';
+        submitBtn.disabled = true;
+        submitBtn.classList.add('btn-loading');
+
+        // Add slight delay for visual feedback
+        setTimeout(() => {
+            submitBtn.classList.remove('btn-loading');
+            submitBtn.innerHTML = originalHtml;
+            submitBtn.disabled = false;
+        }, 3000);
+    });
+
+    // Add keypress validation for immediate feedback
+    document.addEventListener('keypress', function(e) {
+        if (e.target.matches('.form-control')) {
+            setTimeout(() => validateInput(e.target), 100);
+        }
+    });
+
+    // Initialize floating elements
+    createFloatingElements();
+
+    // Add subtle parallax effect
+    document.addEventListener('mousemove', function(e) {
+        const x = (window.innerWidth - e.pageX * 2) / 100;
+        const y = (window.innerHeight - e.pageY * 2) / 100;
+
+        const card = document.querySelector('.login-card');
+        if (card) {
+            card.style.transform = `translate(${x / 20}px, ${y / 20}px)`;
+        }
+    });
+
+    // Pre-focus username field with animation
+    const usernameInput = document.getElementById('id_username');
+    setTimeout(() => {
+        usernameInput.focus();
+        usernameInput.classList.add('success-animation');
+        setTimeout(() => usernameInput.classList.remove('success-animation'), 500);
+    }, 800);
+});
+
+// Add custom error shake class
+const style = document.createElement('style');
+style.textContent = `
+    .error-shake {
+        animation: shake 0.5s ease-in-out;
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

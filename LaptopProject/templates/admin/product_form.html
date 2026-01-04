@@ -1,0 +1,1287 @@
+{% extends 'admin/layout.html' %}
+{% load crispy_forms_tags %}
+{% block content %}
+<style>
+    /* Modern Design System */
+    :root {
+        --primary: #667eea;
+        --primary-dark: #5a67d8;
+        --secondary: #4c51bf;
+        --accent: #9f7aea;
+        --success: #48bb78;
+        --warning: #ed8936;
+        --danger: #f56565;
+        --info: #4299e1;
+        --dark: #2d3748;
+        --light: #f7fafc;
+        --gray-100: #f7fafc;
+        --gray-200: #edf2f7;
+        --gray-300: #e2e8f0;
+        --gray-400: #cbd5e0;
+        --gray-500: #a0aec0;
+        --gray-600: #718096;
+        --gray-700: #4a5568;
+        --gray-800: #2d3748;
+        --gray-900: #1a202c;
+
+        --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --gradient-success: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        --gradient-warning: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        --gradient-danger: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+
+        --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+
+        --radius-sm: 0.375rem;
+        --radius-md: 0.5rem;
+        --radius-lg: 0.75rem;
+        --radius-xl: 1rem;
+        --radius-2xl: 1.5rem;
+    }
+
+    /* Modern Container */
+    .modern-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+        animation: fadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Modern Form Wrapper */
+    .modern-form-wrapper {
+        background: white;
+        border-radius: var(--radius-2xl);
+        box-shadow: var(--shadow-2xl);
+        overflow: hidden;
+        position: relative;
+    }
+
+    .modern-form-wrapper::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: var(--gradient-primary);
+        z-index: 10;
+    }
+
+    /* Modern Header */
+    .modern-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+        padding: 3rem 3rem 2rem;
+        border-bottom: 1px solid var(--gray-200);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .modern-header::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background:
+            radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.05) 0%, transparent 50%),
+            radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.05) 0%, transparent 50%);
+    }
+
+    .header-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .header-icon {
+        width: 80px;
+        height: 80px;
+        background: var(--gradient-primary);
+        border-radius: var(--radius-xl);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--shadow-lg);
+        animation: iconFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes iconFloat {
+        0%, 100% { transform: translateY(0) rotate(0); }
+        50% { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    .header-icon i {
+        font-size: 2.5rem;
+        color: white;
+    }
+
+    .modern-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: var(--gradient-primary);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.5px;
+    }
+
+    .modern-subtitle {
+        color: var(--gray-600);
+        font-size: 1.125rem;
+        max-width: 600px;
+        line-height: 1.6;
+    }
+
+    /* Modern Form Layout */
+    .modern-form-content {
+        padding: 3rem;
+    }
+
+    .modern-form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    /* Modern Input Group */
+    .modern-input-group {
+        position: relative;
+        margin-bottom: 1.5rem;
+        animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+    }
+
+    .modern-input-group:nth-child(1) { animation-delay: 0.1s; }
+    .modern-input-group:nth-child(2) { animation-delay: 0.2s; }
+    .modern-input-group:nth-child(3) { animation-delay: 0.3s; }
+    .modern-input-group:nth-child(4) { animation-delay: 0.4s; }
+    .modern-input-group:nth-child(5) { animation-delay: 0.5s; }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .modern-label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--gray-700);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .modern-label i {
+        color: var(--primary);
+        font-size: 1rem;
+    }
+
+    .required::after {
+        content: '*';
+        color: var(--danger);
+        margin-left: 0.25rem;
+    }
+
+    /* Modern Input Field */
+    .modern-input {
+        width: 100%;
+        padding: 1rem 1.25rem;
+        font-size: 1rem;
+        font-weight: 500;
+        color: var(--gray-900);
+        background: var(--gray-100);
+        border: 2px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        outline: none;
+        position: relative;
+    }
+
+    .modern-input:focus {
+        border-color: var(--primary);
+        background: white;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .modern-input:hover:not(:focus) {
+        border-color: var(--gray-300);
+        background: white;
+    }
+
+    /* Floating Label Effect */
+    .floating-label {
+        position: relative;
+    }
+
+    .floating-label .modern-label {
+        position: absolute;
+        top: -0.75rem;
+        left: 0.75rem;
+        background: white;
+        padding: 0 0.5rem;
+        font-size: 0.75rem;
+        z-index: 2;
+        transform-origin: left center;
+        transition: all 0.3s ease;
+    }
+
+    /* Modern Textarea */
+    .modern-textarea {
+        min-height: 150px;
+        resize: vertical;
+        line-height: 1.5;
+        padding: 1.25rem;
+    }
+
+    .modern-textarea:focus {
+        min-height: 180px;
+    }
+
+    /* Modern Select */
+    .modern-select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23667eea'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 1.5rem;
+        padding-right: 3rem;
+        cursor: pointer;
+    }
+
+    /* Modern Checkbox */
+    .modern-checkbox-group {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: var(--gray-100);
+        border-radius: var(--radius-lg);
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .modern-checkbox-group:hover {
+        background: var(--gray-200);
+        transform: translateX(5px);
+    }
+
+    .modern-checkbox {
+        width: 24px;
+        height: 24px;
+        border: 2px solid var(--gray-300);
+        border-radius: var(--radius-sm);
+        background: white;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        flex-shrink: 0;
+    }
+
+    .modern-checkbox:checked {
+        background: var(--primary);
+        border-color: var(--primary);
+    }
+
+    .modern-checkbox:checked::after {
+        content: '✓';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: white;
+        font-weight: bold;
+        font-size: 0.875rem;
+    }
+
+    .checkbox-label {
+        font-weight: 500;
+        color: var(--gray-700);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-grow: 1;
+    }
+
+    /* Modern File Upload */
+    .modern-file-upload {
+        border: 2px dashed var(--gray-300);
+        border-radius: var(--radius-lg);
+        padding: 3rem 2rem;
+        text-align: center;
+        background: var(--gray-100);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .modern-file-upload:hover {
+        border-color: var(--primary);
+        background: rgba(102, 126, 234, 0.05);
+        transform: translateY(-2px);
+    }
+
+    .modern-file-upload.dragover {
+        border-color: var(--primary);
+        background: rgba(102, 126, 234, 0.1);
+    }
+
+    .upload-icon {
+        font-size: 3rem;
+        color: var(--primary);
+        margin-bottom: 1rem;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.8; transform: scale(1.1); }
+    }
+
+    .upload-text {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--gray-800);
+        margin-bottom: 0.5rem;
+    }
+
+    .upload-hint {
+        color: var(--gray-600);
+        font-size: 0.875rem;
+    }
+
+    /* Image Preview */
+    .image-preview-wrapper {
+        margin-top: 1.5rem;
+        text-align: center;
+        animation: fadeIn 0.5s ease;
+    }
+
+    .image-preview {
+        max-width: 300px;
+        max-height: 200px;
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        object-fit: cover;
+        border: 3px solid white;
+        display: none;
+    }
+
+    .image-preview.visible {
+        display: inline-block;
+        animation: scaleIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes scaleIn {
+        from {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    /* Character Counter */
+    .char-counter {
+        text-align: right;
+        font-size: 0.75rem;
+        color: var(--gray-500);
+        margin-top: 0.5rem;
+        transition: color 0.3s ease;
+    }
+
+    .char-counter.warning {
+        color: var(--warning);
+    }
+
+    .char-counter.danger {
+        color: var(--danger);
+    }
+
+    /* Helper Text */
+    .helper-text {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .helper-text i {
+        color: var(--primary);
+        font-size: 0.75rem;
+    }
+
+    /* Price Container */
+    .price-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+
+    .price-input {
+        position: relative;
+    }
+
+    .currency-symbol {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--gray-600);
+        font-weight: 600;
+        z-index: 2;
+    }
+
+    .price-input .modern-input {
+        padding-left: 2.5rem;
+    }
+
+    .discount-badge {
+        position: absolute;
+        right: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: var(--gradient-success);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.75rem;
+        font-weight: 600;
+        animation: slideInRight 0.3s ease;
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(10px) translateY(-50%);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0) translateY(-50%);
+        }
+    }
+
+    /* Form Actions */
+    .modern-form-actions {
+        padding: 3rem;
+        background: linear-gradient(135deg, var(--gray-100) 0%, var(--gray-200) 100%);
+        border-top: 1px solid var(--gray-300);
+        text-align: center;
+        animation: slideUp 0.8s ease;
+    }
+
+    .modern-submit-btn {
+        background: var(--gradient-primary);
+        color: white;
+        border: none;
+        border-radius: var(--radius-xl);
+        padding: 1.25rem 3rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-lg);
+        position: relative;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 200px;
+    }
+
+    .modern-submit-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.6s;
+    }
+
+    .modern-submit-btn:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: var(--shadow-xl);
+    }
+
+    .modern-submit-btn:hover::before {
+        left: 100%;
+    }
+
+    .modern-submit-btn:active {
+        transform: translateY(-1px) scale(1.01);
+    }
+
+    .modern-submit-btn i {
+        font-size: 1.25rem;
+        transition: transform 0.3s ease;
+    }
+
+    .modern-submit-btn:hover i {
+        transform: translateX(5px);
+    }
+
+    /* Loading State */
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .loading-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(102, 126, 234, 0.1);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .modern-container {
+            padding: 1rem;
+        }
+
+        .modern-header,
+        .modern-form-content,
+        .modern-form-actions {
+            padding: 2rem 1.5rem;
+        }
+
+        .modern-form-grid,
+        .price-container {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .modern-title {
+            font-size: 2rem;
+        }
+
+        .modern-submit-btn {
+            width: 100%;
+        }
+    }
+
+    /* Error States */
+    .error-message {
+        color: var(--danger);
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        animation: shake 0.5s ease-in-out;
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+
+    .modern-input.error {
+        border-color: var(--danger);
+        background: linear-gradient(135deg, rgba(245, 101, 101, 0.05), transparent);
+        animation: errorPulse 0.5s ease;
+    }
+
+    @keyframes errorPulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(245, 101, 101, 0.1); }
+        50% { box-shadow: 0 0 0 4px rgba(245, 101, 101, 0.1); }
+    }
+
+    /* Success States */
+    .modern-input.success {
+        border-color: var(--success);
+        background: linear-gradient(135deg, rgba(72, 187, 120, 0.05), transparent);
+    }
+
+    .success-message {
+        color: var(--success);
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        animation: fadeIn 0.3s ease;
+    }
+
+    /* Hover Effects for Input Groups */
+    .modern-input-group:hover .modern-label {
+        color: var(--primary);
+    }
+
+    .modern-input-group:hover .modern-label i {
+        transform: scale(1.1);
+        transition: transform 0.3s ease;
+    }
+</style>
+
+<div class="modern-container">
+    <div class="modern-form-wrapper">
+        <!-- Header -->
+        <div class="modern-header">
+            <div class="header-content">
+                <div class="header-icon">
+                    <i class="fas fa-laptop"></i>
+                </div>
+                <h1 class="modern-title">
+                    {% if form.instance.pk %}
+                    Edit Product
+                    {% else %}
+                    Add New Laptop
+                    {% endif %}
+                </h1>
+                <p class="modern-subtitle">
+                    Fill in all the details below to add a new laptop to your inventory.
+                    Ensure accurate information for better customer experience and sales.
+                </p>
+            </div>
+        </div>
+
+        <!-- Form Content -->
+        <form method="post" enctype="multipart/form-data" id="productForm" class="modern-form-content">
+            {% csrf_token %}
+
+            <!-- Basic Information -->
+            <div class="modern-form-grid">
+                <!-- Product Name -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-tag"></i>
+                        Product Name
+                    </label>
+                    <input type="text"
+                           name="name"
+                           id="id_name"
+                           class="modern-input"
+                           placeholder="Enter product name"
+                           value="{{ form.name.value|default:'' }}"
+                           maxlength="200"
+                           required>
+                    <div class="char-counter" id="nameCounter">
+                        <span id="nameCount">0</span>/200
+                    </div>
+                    <div class="helper-text">
+                        <i class="fas fa-info-circle"></i>
+                        Include brand and key specifications
+                    </div>
+                </div>
+
+                <!-- Price -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-rupee-sign"></i>
+                        Price
+                    </label>
+                    <div class="price-input">
+                        <span class="currency-symbol">₹</span>
+                        <input type="number"
+                               name="price"
+                               id="id_price"
+                               class="modern-input"
+                               placeholder="0.00"
+                               value="{{ form.price.value|default:'' }}"
+                               step="0.01"
+                               min="0"
+                               required>
+                    </div>
+                </div>
+
+                <!-- Discount Price -->
+                <div class="modern-input-group">
+                    <label class="modern-label">
+                        <i class="fas fa-percentage"></i>
+                        Discount Price
+                    </label>
+                    <div class="price-input">
+                        <span class="currency-symbol">₹</span>
+                        <input type="number"
+                               name="discount_price"
+                               id="id_discount_price"
+                               class="modern-input"
+                               placeholder="0.00"
+                               value="{{ form.discount_price.value|default:'' }}"
+                               step="0.01"
+                               min="0">
+                        <div id="discountBadge" class="discount-badge" style="display: none;">
+                            <span id="discountPercent">0</span>% OFF
+                        </div>
+                    </div>
+                    <div class="helper-text">
+                        <i class="fas fa-info-circle"></i>
+                        Optional - Shows discount percentage automatically
+                    </div>
+                </div>
+
+                <!-- Stock -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-boxes"></i>
+                        Stock Quantity
+                    </label>
+                    <input type="number"
+                           name="stock"
+                           id="id_stock"
+                           class="modern-input"
+                           placeholder="Enter stock quantity"
+                           value="{{ form.stock.value|default:'0' }}"
+                           min="0"
+                           required>
+                </div>
+
+                <!-- Condition -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-certificate"></i>
+                        Condition
+                    </label>
+                    <select name="condition"
+                            id="id_condition"
+                            class="modern-input modern-select"
+                            required>
+                        <option value="">Select Condition</option>
+                        <option value="new" {% if form.condition.value == 'new' %}selected{% endif %}>New</option>
+                        <option value="refurbished" {% if form.condition.value == 'refurbished' %}selected{% endif %}>Refurbished</option>
+                        <option value="used" {% if form.condition.value == 'used' %}selected{% endif %}>Used</option>
+                    </select>
+                </div>
+
+                <!-- Processor -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-microchip"></i>
+                        Processor
+                    </label>
+                    <input type="text"
+                           name="processor"
+                           id="id_processor"
+                           class="modern-input"
+                           placeholder="e.g., Intel Core i7 11th Gen"
+                           value="{{ form.processor.value|default:'' }}"
+                           required>
+                </div>
+
+                <!-- RAM -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-memory"></i>
+                        RAM
+                    </label>
+                    <input type="text"
+                           name="ram"
+                           id="id_ram"
+                           class="modern-input"
+                           placeholder="e.g., 16GB DDR4"
+                           value="{{ form.ram.value|default:'' }}"
+                           required>
+                </div>
+
+                <!-- Storage -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-hdd"></i>
+                        Storage
+                    </label>
+                    <input type="text"
+                           name="storage"
+                           id="id_storage"
+                           class="modern-input"
+                           placeholder="e.g., 512GB SSD"
+                           value="{{ form.storage.value|default:'' }}"
+                           required>
+                </div>
+
+                <!-- Display -->
+                <div class="modern-input-group">
+                    <label class="modern-label required">
+                        <i class="fas fa-desktop"></i>
+                        Display
+                    </label>
+                    <input type="text"
+                           name="display"
+                           id="id_display"
+                           class="modern-input"
+                           placeholder="e.g., 15.6\" FHD IPS"
+                           value="{{ form.display.value|default:'' }}"
+                           required>
+                </div>
+
+                <!-- Graphics -->
+                <div class="modern-input-group">
+                    <label class="modern-label">
+                        <i class="fas fa-gamepad"></i>
+                        Graphics
+                    </label>
+                    <input type="text"
+                           name="graphics"
+                           id="id_graphics"
+                           class="modern-input"
+                           placeholder="e.g., NVIDIA GeForce GTX 1650"
+                           value="{{ form.graphics.value|default:'' }}">
+                </div>
+
+                <!-- Battery -->
+                <div class="modern-input-group">
+                    <label class="modern-label">
+                        <i class="fas fa-battery-full"></i>
+                        Battery
+                    </label>
+                    <input type="text"
+                           name="battery"
+                           id="id_battery"
+                           class="modern-input"
+                           placeholder="e.g., 4-cell 56Whr"
+                           value="{{ form.battery.value|default:'' }}">
+                </div>
+
+                <!-- Weight -->
+                <div class="modern-input-group">
+                    <label class="modern-label">
+                        <i class="fas fa-weight"></i>
+                        Weight (kg)
+                    </label>
+                    <input type="number"
+                           name="weight"
+                           id="id_weight"
+                           class="modern-input"
+                           placeholder="e.g., 2.1"
+                           value="{{ form.weight.value|default:'' }}"
+                           step="0.01"
+                           min="0">
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="modern-input-group" style="margin-bottom: 2rem;">
+                <label class="modern-label required">
+                    <i class="fas fa-align-left"></i>
+                    Description
+                </label>
+                <textarea name="description"
+                          id="id_description"
+                          class="modern-input modern-textarea"
+                          placeholder="Write detailed product description including features, benefits, and specifications..."
+                          required>{{ form.description.value|default:'' }}</textarea>
+                <div class="char-counter" id="descCounter">
+                    <span id="descCount">0</span> characters
+                </div>
+                <div class="helper-text">
+                    <i class="fas fa-info-circle"></i>
+                    Detailed description helps customers make informed decisions
+                </div>
+            </div>
+
+            <!-- Image Upload -->
+            <div class="modern-input-group" style="margin-bottom: 2rem;">
+                <label class="modern-label required">
+                    <i class="fas fa-image"></i>
+                    Product Image
+                </label>
+                <div class="modern-file-upload" id="fileUpload">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <div class="upload-text">
+                        {% if form.instance.image %}
+                        Change Product Image
+                        {% else %}
+                        Click to Upload or Drag & Drop
+                        {% endif %}
+                    </div>
+                    <div class="upload-hint">
+                        PNG, JPG, WEBP up to 2MB
+                    </div>
+                    <input type="file"
+                           name="image"
+                           id="id_image"
+                           accept="image/*"
+                           style="display: none;"
+                           {% if not form.instance.image %}required{% endif %}>
+                </div>
+                <!-- Image Preview -->
+                <div class="image-preview-wrapper">
+                    {% if form.instance.image %}
+                    <img src="{{ form.instance.image.url }}"
+                         alt="Current Product Image"
+                         class="image-preview visible"
+                         id="imagePreview">
+                    {% else %}
+                    <img src=""
+                         alt="Image Preview"
+                         class="image-preview"
+                         id="imagePreview">
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Checkboxes -->
+            <div class="modern-form-grid">
+                <div class="modern-input-group">
+                    <div class="modern-checkbox-group">
+                        <input type="checkbox"
+                               name="is_featured"
+                               id="id_is_featured"
+                               class="modern-checkbox"
+                               {% if form.is_featured.value %}checked{% endif %}>
+                        <label for="id_is_featured" class="checkbox-label">
+                            <i class="fas fa-star text-warning"></i>
+                            Featured Product
+                        </label>
+                    </div>
+                    <div class="helper-text">
+                        <i class="fas fa-info-circle"></i>
+                        Featured products appear on homepage
+                    </div>
+                </div>
+
+                <div class="modern-input-group">
+                    <div class="modern-checkbox-group">
+                        <input type="checkbox"
+                               name="is_active"
+                               id="id_is_active"
+                               class="modern-checkbox"
+                               {% if form.is_active.value|default:True %}checked{% endif %}>
+                        <label for="id_is_active" class="checkbox-label">
+                            <i class="fas fa-eye text-success"></i>
+                            Active Product
+                        </label>
+                    </div>
+                    <div class="helper-text">
+                        <i class="fas fa-info-circle"></i>
+                        Inactive products won't be visible to customers
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="modern-form-actions">
+                <button type="submit" class="modern-submit-btn" id="submitBtn">
+                    <i class="fas fa-save"></i>
+                    {% if form.instance.pk %}
+                    Update Product
+                    {% else %}
+                    Create Product
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Character Counters
+    const nameInput = document.getElementById('id_name');
+    const descInput = document.getElementById('id_description');
+    const nameCounter = document.getElementById('nameCounter');
+    const descCounter = document.getElementById('descCounter');
+    const nameCount = document.getElementById('nameCount');
+    const descCount = document.getElementById('descCount');
+
+    function updateCounters() {
+        if (nameInput) {
+            const nameLength = nameInput.value.length;
+            nameCount.textContent = nameLength;
+
+            if (nameLength >= 180) {
+                nameCounter.classList.add('warning');
+                nameCounter.classList.remove('danger');
+            } else if (nameLength > 200) {
+                nameCounter.classList.add('danger');
+                nameCounter.classList.remove('warning');
+            } else {
+                nameCounter.classList.remove('warning', 'danger');
+            }
+        }
+
+        if (descInput) {
+            descCount.textContent = descInput.value.length;
+        }
+    }
+
+    if (nameInput) {
+        nameInput.addEventListener('input', updateCounters);
+        updateCounters();
+    }
+
+    if (descInput) {
+        descInput.addEventListener('input', updateCounters);
+        updateCounters();
+    }
+
+    // Discount Calculation
+    const priceInput = document.getElementById('id_price');
+    const discountInput = document.getElementById('id_discount_price');
+    const discountBadge = document.getElementById('discountBadge');
+    const discountPercent = document.getElementById('discountPercent');
+
+    function calculateDiscount() {
+        if (!priceInput.value || !discountInput.value) {
+            discountBadge.style.display = 'none';
+            return;
+        }
+
+        const price = parseFloat(priceInput.value);
+        const discount = parseFloat(discountInput.value);
+
+        if (discount >= price) {
+            discountInput.classList.add('error');
+            discountBadge.style.display = 'none';
+
+            if (!discountInput.nextElementSibling?.classList.contains('error-message')) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-message';
+                errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> Discount must be lower than price';
+                discountInput.parentNode.insertBefore(errorDiv, discountInput.nextElementSibling);
+            }
+        } else {
+            discountInput.classList.remove('error');
+            discountInput.classList.add('success');
+
+            const percent = ((price - discount) / price * 100).toFixed(1);
+            discountPercent.textContent = percent;
+            discountBadge.style.display = 'block';
+
+            const errorMsg = discountInput.parentNode.querySelector('.error-message');
+            if (errorMsg) errorMsg.remove();
+
+            if (!discountInput.parentNode.querySelector('.success-message')) {
+                const successDiv = document.createElement('div');
+                successDiv.className = 'success-message';
+                successDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${percent}% discount applied`;
+                discountInput.parentNode.appendChild(successDiv);
+            }
+        }
+    }
+
+    if (priceInput && discountInput) {
+        priceInput.addEventListener('input', calculateDiscount);
+        discountInput.addEventListener('input', calculateDiscount);
+        calculateDiscount();
+    }
+
+    // File Upload with Drag & Drop
+    const fileUpload = document.getElementById('fileUpload');
+    const fileInput = document.getElementById('id_image');
+    const imagePreview = document.getElementById('imagePreview');
+
+    if (fileUpload && fileInput) {
+        // Click to upload
+        fileUpload.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileUpload.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileUpload.addEventListener(eventName, () => fileUpload.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileUpload.addEventListener(eventName, () => fileUpload.classList.remove('dragover'), false);
+        });
+
+        fileUpload.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        fileInput.addEventListener('change', function(e) {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+
+            const file = files[0];
+
+            // Validate file
+            if (!file.type.startsWith('image/')) {
+                alert('Please select an image file');
+                return;
+            }
+
+            if (file.size > 2 * 1024 * 1024) {
+                alert('File size must be less than 2MB');
+                return;
+            }
+
+            // Preview image
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                imagePreview.src = e.target.result;
+                imagePreview.classList.add('visible');
+
+                // Add animation
+                imagePreview.style.animation = 'scaleIn 0.5s ease';
+                setTimeout(() => {
+                    imagePreview.style.animation = '';
+                }, 500);
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // Form Validation and Submission
+    const productForm = document.getElementById('productForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+
+    if (productForm) {
+        productForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Validate required fields
+            const requiredFields = productForm.querySelectorAll('[required]');
+            let isValid = true;
+
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.classList.add('error');
+                    isValid = false;
+
+                    // Add error message
+                    if (!field.parentNode.querySelector('.error-message')) {
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'error-message';
+                        errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> This field is required';
+                        field.parentNode.appendChild(errorDiv);
+                    }
+                } else {
+                    field.classList.remove('error');
+                    const errorMsg = field.parentNode.querySelector('.error-message');
+                    if (errorMsg) errorMsg.remove();
+                }
+            });
+
+            if (!isValid) {
+                // Scroll to first error
+                const firstError = productForm.querySelector('.error');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstError.focus();
+                }
+                return;
+            }
+
+            // Show loading
+            loadingOverlay.classList.add('active');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+            // Submit form
+            setTimeout(() => {
+                productForm.submit();
+            }, 1500);
+        });
+    }
+
+    // Input focus effects
+    const inputs = document.querySelectorAll('.modern-input');
+    inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentNode.classList.add('focused');
+        });
+
+        input.addEventListener('blur', function() {
+            this.parentNode.classList.remove('focused');
+        });
+    });
+
+    // Animate form elements on scroll
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.modern-input-group').forEach(group => {
+        group.style.opacity = '0';
+        group.style.transform = 'translateY(20px)';
+        group.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(group);
+    });
+
+    // Auto-focus first field
+    setTimeout(() => {
+        if (nameInput) {
+            nameInput.focus();
+            nameInput.style.animation = 'pulse 2s ease';
+        }
+    }, 500);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,840 @@
+{% extends 'user/layout.html' %}
+{% block title %}Profile - LapCart{% endblock %}
+
+{% block content %}
+<style>
+    /* Profile Page Variables */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --success-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --dark-bg: #0f172a;
+        --card-bg: rgba(255, 255, 255, 0.95);
+        --card-bg-hover: rgba(255, 255, 255, 0.98);
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --border-color: rgba(0, 0, 0, 0.1);
+        --shadow-color: rgba(0, 0, 0, 0.1);
+        --shadow-hover: rgba(0, 0, 0, 0.2);
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Profile Container */
+    .profile-container {
+        min-height: 100vh;
+        padding: 40px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        animation: fadeIn 0.8s ease-out;
+        position: relative;
+        overflow-x: hidden;
+    }
+
+    /* Background Pattern */
+    .profile-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-image:
+            radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
+            radial-gradient(circle at 90% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 20%),
+            radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 0%, transparent 30%);
+        pointer-events: none;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Profile Card */
+    .profile-card {
+        max-width: 1000px;
+        margin: 0 auto;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 25px;
+        overflow: hidden;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        position: relative;
+        animation: slideUp 0.6s ease-out;
+    }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Profile Header */
+    .profile-header {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        padding: 40px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .profile-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .profile-header::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200px;
+        height: 200px;
+        background: radial-gradient(circle, rgba(102, 126, 234, 0.2) 0%, transparent 70%);
+        z-index: 1;
+    }
+
+    .header-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        flex-wrap: wrap;
+    }
+
+    /* Profile Avatar */
+    .profile-avatar {
+        position: relative;
+        animation: avatarFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes avatarFloat {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        50% { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    .avatar-circle {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        background: var(--primary-gradient);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 3.5rem;
+        font-weight: 700;
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        position: relative;
+        overflow: hidden;
+        transition: var(--transition);
+    }
+
+    .avatar-circle:hover {
+        transform: scale(1.05);
+        box-shadow: 0 20px 40px rgba(102, 126, 234, 0.5);
+    }
+
+    .avatar-status {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        width: 25px;
+        height: 25px;
+        background: #10b981;
+        border-radius: 50%;
+        border: 4px solid white;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        z-index: 3;
+    }
+
+    .avatar-upload {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        background: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+        transition: var(--transition);
+        z-index: 4;
+    }
+
+    .avatar-upload:hover {
+        background: var(--primary-gradient);
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .avatar-upload i {
+        font-size: 1.1rem;
+    }
+
+    /* Profile Info */
+    .profile-info {
+        flex: 1;
+        min-width: 300px;
+    }
+
+    .profile-name {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #1e293b;
+        margin-bottom: 5px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .profile-email {
+        color: #64748b;
+        font-size: 1.1rem;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .profile-email i {
+        color: #667eea;
+    }
+
+    .profile-stats {
+        display: flex;
+        gap: 30px;
+        flex-wrap: wrap;
+    }
+
+    .stat-item {
+        text-align: center;
+        padding: 15px 25px;
+        background: rgba(102, 126, 234, 0.1);
+        border-radius: 15px;
+        transition: var(--transition);
+        min-width: 120px;
+    }
+
+    .stat-item:hover {
+        background: rgba(102, 126, 234, 0.2);
+        transform: translateY(-5px);
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #667eea;
+        display: block;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 5px;
+    }
+
+    /* Profile Body */
+    .profile-body {
+        padding: 40px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+    }
+
+    @media (max-width: 768px) {
+        .profile-body {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Profile Sections */
+    .profile-section {
+        animation: fadeInUp 0.6s ease-out backwards;
+    }
+
+    .profile-section:nth-child(1) { animation-delay: 0.2s; }
+    .profile-section:nth-child(2) { animation-delay: 0.4s; }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .section-icon {
+        width: 50px;
+        height: 50px;
+        background: rgba(102, 126, 234, 0.1);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: #667eea;
+        transition: var(--transition);
+    }
+
+    .profile-section:hover .section-icon {
+        background: var(--primary-gradient);
+        color: white;
+        transform: rotate(10deg);
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    /* Info Table */
+    .info-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+    .info-row {
+        transition: var(--transition);
+    }
+
+    .info-row:hover {
+        background: rgba(102, 126, 234, 0.05);
+        transform: translateX(5px);
+    }
+
+    .info-label {
+        width: 150px;
+        padding: 15px 20px;
+        color: #64748b;
+        font-weight: 500;
+        border-radius: 10px 0 0 10px;
+        background: rgba(102, 126, 234, 0.05);
+    }
+
+    .info-value {
+        padding: 15px 20px;
+        color: #1e293b;
+        font-weight: 500;
+        border-radius: 0 10px 10px 0;
+        background: white;
+        border-left: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .info-value.highlight {
+        color: #667eea;
+        font-weight: 600;
+    }
+
+    /* Account Actions */
+    .account-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+    .action-btn {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 20px;
+        background: white;
+        border: 2px solid rgba(102, 126, 234, 0.1);
+        border-radius: 15px;
+        text-decoration: none;
+        color: #1e293b;
+        transition: var(--transition);
+        cursor: pointer;
+    }
+
+    .action-btn:hover {
+        background: rgba(102, 126, 234, 0.05);
+        border-color: #667eea;
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.1);
+    }
+
+    .action-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: #667eea;
+        transition: var(--transition);
+    }
+
+    .action-btn:hover .action-icon {
+        background: var(--primary-gradient);
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .action-content {
+        flex: 1;
+    }
+
+    .action-title {
+        font-weight: 600;
+        margin-bottom: 5px;
+        font-size: 1.1rem;
+    }
+
+    .action-desc {
+        font-size: 0.9rem;
+        color: #64748b;
+    }
+
+    /* Security Badge */
+    .security-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 15px;
+        background: rgba(72, 187, 120, 0.1);
+        border-radius: 20px;
+        color: #10b981;
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-top: 10px;
+    }
+
+    .security-badge i {
+        font-size: 0.8rem;
+    }
+
+    /* Verification Status */
+    .verification-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        background: rgba(102, 126, 234, 0.1);
+        border-radius: 10px;
+        margin-top: 15px;
+    }
+
+    .verification-status.verified {
+        background: rgba(16, 185, 129, 0.1);
+    }
+
+    .status-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+    }
+
+    .verification-status .status-icon {
+        background: rgba(102, 126, 234, 0.2);
+        color: #667eea;
+    }
+
+    .verification-status.verified .status-icon {
+        background: rgba(16, 185, 129, 0.2);
+        color: #10b981;
+    }
+
+    .status-text {
+        flex: 1;
+        font-size: 0.9rem;
+        color: #64748b;
+    }
+
+    .verification-status.verified .status-text {
+        color: #10b981;
+    }
+
+    .verify-btn {
+        padding: 6px 15px;
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+
+    .verify-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    /* Edit Profile Button */
+    .edit-profile-btn {
+        position: absolute;
+        top: 30px;
+        right: 30px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 25px;
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: var(--transition);
+        z-index: 3;
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .edit-profile-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 30px rgba(102, 126, 234, 0.4);
+    }
+
+    .edit-profile-btn:active {
+        transform: translateY(-1px);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .profile-container {
+            padding: 20px 15px;
+        }
+
+        .profile-header {
+            padding: 30px 20px;
+        }
+
+        .profile-body {
+            padding: 30px 20px;
+        }
+
+        .header-content {
+            flex-direction: column;
+            text-align: center;
+            gap: 20px;
+        }
+
+        .profile-name {
+            font-size: 2rem;
+        }
+
+        .avatar-circle {
+            width: 120px;
+            height: 120px;
+            font-size: 3rem;
+        }
+
+        .profile-stats {
+            justify-content: center;
+        }
+
+        .edit-profile-btn {
+            position: relative;
+            top: 0;
+            right: 0;
+            margin: 20px auto;
+            display: block;
+            width: fit-content;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .profile-header {
+            padding: 25px 15px;
+        }
+
+        .profile-body {
+            padding: 25px 15px;
+        }
+
+        .section-header {
+            flex-direction: column;
+            text-align: center;
+            gap: 10px;
+        }
+
+        .info-table {
+            border-spacing: 0 5px;
+        }
+
+        .info-label, .info-value {
+            padding: 10px 15px;
+            display: block;
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            border-left: none;
+        }
+
+        .info-label {
+            background: rgba(102, 126, 234, 0.1);
+            font-weight: 600;
+        }
+
+        .info-value {
+            background: white;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+    }
+
+    /* Loading Animation */
+    .loading {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .loading::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+        animation: loading 1.5s infinite;
+    }
+
+    @keyframes loading {
+        0% { left: -100%; }
+        100% { left: 100%; }
+    }
+</style>
+
+<div class="profile-container">
+    <div class="profile-card ">
+
+
+
+
+        <!-- Profile Body -->
+        <div class="profile-body">
+            <!-- Personal Information Section -->
+            <div class="profile-section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <h3 class="section-title">Personal Information</h3>
+                </div>
+
+                <table class="info-table">
+                    <tbody>
+                        <tr class="info-row">
+                            <td class="info-label">Username</td>
+                            <td class="info-value highlight">{{ user.username }}</td>
+                        </tr>
+                        <tr class="info-row">
+                            <td class="info-label">Email Address</td>
+                            <td class="info-value">{{ user.email }}</td>
+                        </tr>
+                        <tr class="info-row">
+                            <td class="info-label">Member Since</td>
+                            <td class="info-value">{{ user.date_joined|date:"F d, Y" }}</td>
+                        </tr>
+                        <tr class="info-row">
+                            <td class="info-label">Account Status</td>
+                            <td class="info-value">
+                                <div class="verification-status verified">
+                                    <div class="status-icon">
+                                        <i class="fas fa-check"></i>
+                                    </div>
+                                    <span class="status-text">Verified Account</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="info-row">
+                            <td class="info-label">Last Login</td>
+                            <td class="info-value">{{ user.last_login|date:"F d, Y h:i A"|default:"Never" }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+
+
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize animations
+    animateStats();
+
+    // Add hover effects
+    const statItems = document.querySelectorAll('.stat-item');
+    const infoRows = document.querySelectorAll('.info-row');
+    const actionBtns = document.querySelectorAll('.action-btn');
+
+    // Stat items hover effect
+    statItems.forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            const value = this.querySelector('.stat-value');
+            if (value) {
+                value.style.color = '#764ba2';
+            }
+        });
+
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            const value = this.querySelector('.stat-value');
+            if (value) {
+                value.style.color = '#667eea';
+            }
+        });
+    });
+
+    // Info rows hover effect
+    infoRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            const value = this.querySelector('.info-value');
+            if (value) {
+                value.style.borderLeftColor = '#667eea';
+            }
+        });
+
+        row.addEventListener('mouseleave', function() {
+            const value = this.querySelector('.info-value');
+            if (value) {
+                value.style.borderLeftColor = 'rgba(102, 126, 234, 0.1)';
+            }
+        });
+    });
+
+    // Action buttons hover effect
+    actionBtns.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('.action-icon');
+            if (icon) {
+                icon.style.transform = 'scale(1.1) rotate(5deg)';
+            }
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            const icon = this.querySelector('.action-icon');
+            if (icon) {
+                icon.style.transform = 'scale(1)';
+            }
+        });
+    });
+
+    // Avatar hover effect
+    const avatar = document.getElementById('userAvatar');
+    if (avatar) {
+        avatar.addEventListener('mouseenter', function() {
+            this.style.transform = 'scale(1.05)';
+        });
+
+        avatar.addEventListener('mouseleave', function() {
+            this.style.transform = 'scale(1)';
+        });
+    }
+});
+
+// Animate stats counter
+function animateStats() {
+    const statValues = document.querySelectorAll('.stat-value');
+    statValues.forEach((valueElement, index) => {
+        const targetValue = parseInt(valueElement.textContent);
+        let currentValue = 0;
+        const increment = targetValue / 50;
+
+        const timer = setInterval(() => {
+            currentValue += increment;
+            if (currentValue >= targetValue) {
+                currentValue = targetValue;
+                clearInterval(timer);
+            }
+            valueElement.textContent = Math.round(currentValue);
+        }, 30);
+    });
+}
+
+// Profile functions
+function editProfile() {
+    alert('Edit profile feature coming soon!');
+    // Implement edit profile functionality here
+}
+
+function uploadAvatar() {
+    alert('Avatar upload feature coming soon!');
+    // Implement avatar upload functionality here
+}
+
+function changePassword() {
+    alert('Change password feature coming soon!');
+    // Implement change password functionality here
+}
+
+function updateEmail() {
+    alert('Update email feature coming soon!');
+    // Implement update email functionality here
+}
+
+function privacySettings() {
+    alert('Privacy settings feature coming soon!');
+    // Implement privacy settings functionality here
+}
+
+function notificationSettings() {
+    alert('Notification settings feature coming soon!');
+    // Implement notification settings functionality here
+}
+
+function confirmLogout() {
+    return confirm('Are you sure you want to logout?');
+}
+
+// Simulate loading for future features
+function simulateLoading(element) {
+    element.classList.add('loading');
+    setTimeout(() => {
+        element.classList.remove('loading');
+    }, 1500);
+}
+</script>
+{% endblock %}

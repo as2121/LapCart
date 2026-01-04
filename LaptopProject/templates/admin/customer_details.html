@@ -1,0 +1,977 @@
+{% extends 'admin/layout.html' %}
+{% load static %}
+
+
+{% block title %}{{ customer.get_full_name|default:customer.username }} - Customer Details{% endblock %}
+
+{% block page_title %}Customer Management{% endblock %}
+
+{% block content_title %}{{ customer.get_full_name|default:customer.username }}{% endblock %}
+
+{% block breadcrumbs %}
+    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'admin_customer_list' %}">Customers</a></li>
+    <li class="breadcrumb-item active">Customer Details</li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .customer-profile-header {
+        background: linear-gradient(45deg, #4e73df, #224abe);
+        color: white;
+        padding: 2rem 0;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .customer-avatar-large {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 4px solid white;
+        background: linear-gradient(45deg, #1cc88a, #17a673);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 36px;
+        font-weight: bold;
+        margin: 0 auto 1rem;
+    }
+
+    .stat-card {
+        border-radius: 0.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+
+    .customer-tabs .nav-link {
+        color: #495057;
+        font-weight: 500;
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-bottom: 3px solid transparent;
+    }
+
+    .customer-tabs .nav-link.active {
+        color: #4e73df;
+        background-color: transparent;
+        border-bottom: 3px solid #4e73df;
+    }
+
+    .customer-tabs .nav-link:hover {
+        color: #4e73df;
+        border-bottom: 3px solid #4e73df;
+    }
+
+    .info-card {
+        border-left: 4px solid #4e73df;
+        background-color: #f8f9fc;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #495057;
+        min-width: 150px;
+    }
+
+    .info-value {
+        color: #6c757d;
+    }
+
+    .activity-timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .activity-timeline::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background-color: #e3e6f0;
+    }
+
+    .activity-item {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+
+    .activity-item::before {
+        content: '';
+        position: absolute;
+        left: -30px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: #4e73df;
+        border: 3px solid white;
+        box-shadow: 0 0 0 3px rgba(78, 115, 223, 0.2);
+    }
+
+    .order-badge {
+        font-size: 0.75rem;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+
+    .badge-pending { background-color: #f6c23e; color: #856404; }
+    .badge-processing { background-color: #36b9cc; color: #0c5460; }
+    .badge-shipped { background-color: #4e73df; color: white; }
+    .badge-delivered { background-color: #1cc88a; color: #155724; }
+    .badge-cancelled { background-color: #e74a3b; color: white; }
+
+    .chart-container {
+        position: relative;
+        height: 250px;
+    }
+
+    .action-dropdown .dropdown-menu {
+        min-width: 180px;
+    }
+
+    .product-image-small {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 0.25rem;
+    }
+
+    .customer-status-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+
+    .status-active { background-color: #1cc88a; }
+    .status-inactive { background-color: #e74a3b; }
+    .status-away { background-color: #f6c23e; }
+
+    .last-active-badge {
+        background-color: #f8f9fc;
+        color: #6c757d;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Customer Profile Header -->
+    <div class="customer-profile-header">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center">
+                <div class="customer-avatar-large">
+                    {{ customer.first_name|first|default:customer.username|first|upper }}{{ customer.last_name|first|default:''|upper }}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h2 class="mb-2">{{ customer.get_full_name|default:customer.username }}</h2>
+                <p class="mb-1">
+                    <i class="fas fa-envelope me-2"></i>{{ customer.email }}
+                    {% if customer.phone %}
+                    <span class="ms-3"><i class="fas fa-phone me-2"></i>{{ customer.phone }}</span>
+                    {% endif %}
+                </p>
+                <div class="d-flex align-items-center mt-2">
+                    <span class="customer-status-indicator status-active"></span>
+                    <span class="me-3">Active Customer</span>
+                    <span class="last-active-badge">
+                        <i class="fas fa-clock me-1"></i> Joined {{ customer.date_joined|date:"M d, Y" }}
+                    </span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary stat-card h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Orders
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ total_orders }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-shopping-cart fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success stat-card h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Spent
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                ₹{{ total_spent|default:0|floatformat:2 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-rupee-sign fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info stat-card h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Avg. Order Value
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                ₹{{ avg_order_value|default:0|floatformat:2 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning stat-card h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Customer Since
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ customer.date_joined|date:"M Y" }}
+                            </div>
+                            <div class="text-xs text-muted">
+                                {{ customer.date_joined|timesince }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-alt fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <ul class="nav nav-tabs customer-tabs mb-4" id="customerTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
+                <i class="fas fa-user me-2"></i>Overview
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="orders-tab" data-bs-toggle="tab" data-bs-target="#orders" type="button" role="tab">
+                <i class="fas fa-shopping-cart me-2"></i>Orders ({{ total_orders }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="activity-tab" data-bs-toggle="tab" data-bs-target="#activity" type="button" role="tab">
+                <i class="fas fa-history me-2"></i>Activity
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="notes-tab" data-bs-toggle="tab" data-bs-target="#notes" type="button" role="tab">
+                <i class="fas fa-sticky-note me-2"></i>Notes
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="customerTabContent">
+        <!-- Overview Tab -->
+        <div class="tab-pane fade show active" id="overview" role="tabpanel">
+            <div class="row">
+                <!-- Customer Information -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">Customer Information</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="info-card p-3 mb-3">
+                                <div class="row mb-2">
+                                    <div class="col-md-4 info-label">Username:</div>
+                                    <div class="col-md-8 info-value">@{{ customer.username }}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-4 info-label">Full Name:</div>
+                                    <div class="col-md-8 info-value">{{ customer.get_full_name|default:"Not provided" }}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-4 info-label">Email:</div>
+                                    <div class="col-md-8 info-value">{{ customer.email }}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-4 info-label">Phone:</div>
+                                    <div class="col-md-8 info-value">{{ user_profile.phone|default:"Not provided" }}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-4 info-label">Address:</div>
+                                    <div class="col-md-8 info-value">
+                                        {% if user_profile.address %}
+                                            {{ user_profile.address }}
+                                            {% if user_profile.city %}, {{ user_profile.city }}{% endif %}
+                                            {% if user_profile.state %}, {{ user_profile.state }}{% endif %}
+                                            {% if user_profile.zip_code %} - {{ user_profile.zip_code }}{% endif %}
+                                        {% else %}
+                                            Not provided
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-4 info-label">Member Since:</div>
+                                    <div class="col-md-8 info-value">{{ customer.date_joined|date:"F d, Y" }}</div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-md-4 info-label">Last Login:</div>
+                                    <div class="col-md-8 info-value">
+                                        {% if customer.last_login %}
+                                            {{ customer.last_login|date:"M d, Y H:i" }}
+                                        {% else %}
+                                            Never logged in
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-4 info-label">Account Status:</div>
+                                    <div class="col-md-8 info-value">
+                                        <span class="badge bg-success">Active</span>
+                                        {% if customer.is_staff %}
+                                            <span class="badge bg-primary ms-1">Staff</span>
+                                        {% endif %}
+                                        {% if total_spent > 10000 %}
+                                            <span class="badge bg-warning ms-1">Premium</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Orders Summary -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 font-weight-bold text-primary">Recent Orders</h6>
+                            <a href="#orders" class="btn btn-sm btn-outline-primary" onclick="showTab('orders-tab')">
+                                View All
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            {% if orders %}
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Order ID</th>
+                                            <th>Date</th>
+                                            <th>Amount</th>
+
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for order in orders|slice:":5" %}
+                                        <tr>
+                                            <td>
+                                                <a href="{% url 'admin_order_detail' order.id %}" class="text-primary">
+                                                    #{{ order.id }}
+                                                </a>
+                                            </td>
+                                            <td>{{ order.created_at|date:"M d, Y" }}</td>
+                                            <td class="fw-bold">₹{{ order.final_amount|floatformat:2 }}</td>
+
+
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No orders found for this customer</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spending Chart -->
+                <div class="col-lg-12 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">Spending Overview</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="chart-container">
+                                        <canvas id="spendingChart"></canvas>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-4">
+                                        <h5 class="mb-3">Spending Insights</h5>
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Order Frequency</span>
+                                                <span class="fw-bold">
+                                                    {% if total_orders > 0 %}
+                                                        {{ total_orders }} orders
+                                                    {% else %}
+                                                        No orders
+                                                    {% endif %}
+                                                </span>
+                                            </div>
+                                            <div class="progress" style="height: 8px;">
+                                                <div class="progress-bar bg-primary" style="width: {% widthratio total_orders 50 100 %}%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Average Order Value</span>
+                                                <span class="fw-bold">₹{{ avg_order_value|default:0|floatformat:2 }}</span>
+                                            </div>
+                                            <div class="progress" style="height: 8px;">
+                                                <div class="progress-bar bg-success" style="width: {% widthratio avg_order_value 5000 100 %}%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span>Customer Lifetime Value</span>
+                                                <span class="fw-bold">₹{{ total_spent|default:0|floatformat:2 }}</span>
+                                            </div>
+                                            <div class="progress" style="height: 8px;">
+                                                <div class="progress-bar bg-warning" style="width: {% widthratio total_spent 50000 100 %}%"></div>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4">
+                                            <h6>Customer Tier</h6>
+                                            {% if total_spent > 100000 %}
+                                                <span class="badge bg-warning p-2">Platinum</span>
+                                                <p class="text-muted mt-2 small">Top 5% of customers</p>
+                                            {% elif total_spent > 50000 %}
+                                                <span class="badge bg-info p-2">Gold</span>
+                                                <p class="text-muted mt-2 small">Top 15% of customers</p>
+                                            {% elif total_spent > 10000 %}
+                                                <span class="badge bg-secondary p-2">Silver</span>
+                                                <p class="text-muted mt-2 small">Regular customer</p>
+                                            {% else %}
+                                                <span class="badge bg-light text-dark p-2">New Customer</span>
+                                                <p class="text-muted mt-2 small">Recent joiner</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders Tab -->
+        <div class="tab-pane fade" id="orders" role="tabpanel">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Order History</h6>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                            Filter by Status
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="?status=all">All Orders</a></li>
+                            <li><a class="dropdown-item" href="?status=pending">Pending</a></li>
+                            <li><a class="dropdown-item" href="?status=processing">Processing</a></li>
+                            <li><a class="dropdown-item" href="?status=shipped">Shipped</a></li>
+                            <li><a class="dropdown-item" href="?status=delivered">Delivered</a></li>
+                            <li><a class="dropdown-item" href="?status=cancelled">Cancelled</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if orders %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Date</th>
+                                    <th>Items</th>
+                                    <th>Total Amount</th>
+                                    <th>Payment</th>
+
+
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'admin_order_detail' order.id %}" class="fw-bold text-primary">
+                                            #{{ order.id }}
+                                        </a>
+                                    </td>
+                                    <td>{{ order.created_at|date:"M d, Y" }}</td>
+                                    <td>
+                                        <small>{{ order.items.count }} item(s)</small>
+                                        <div class="text-muted">
+                                            {% for item in order.items.all|slice:":2" %}
+                                                {{ item.product.name }}{% if not forloop.last %}, {% endif %}
+                                            {% endfor %}
+                                            {% if order.items.count > 2 %}
+                                                ...and {{ order.items.count|add:"-2" }} more
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="fw-bold">₹{{ order.final_amount|floatformat:2 }}</td>
+                                    <td>
+                                        <span class="badge {% if order.payment_status == 'completed' %}bg-success{% else %}bg-warning{% endif %}">
+                                            {{ order.get_payment_status_display }}
+                                        </span>
+                                    </td>
+
+
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No Orders Found</h5>
+                        <p class="text-muted">This customer hasn't placed any orders yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Tab -->
+        <div class="tab-pane fade" id="activity" role="tabpanel">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">Recent Activity</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="activity-timeline">
+                                <!-- Sample activity items -->
+                                <div class="activity-item">
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="mb-1">Order Placed</h6>
+                                        <small class="text-muted">2 hours ago</small>
+                                    </div>
+                                    <p class="mb-1">Placed order #{{ orders.0.id|default:"1001" }} for ₹{{ orders.0.final_amount|default:"2,499" }}</p>
+                                    <small class="text-muted">Status: Processing</small>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="mb-1">Account Updated</h6>
+                                        <small class="text-muted">1 day ago</small>
+                                    </div>
+                                    <p class="mb-1">Updated shipping address</p>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="mb-1">Order Delivered</h6>
+                                        <small class="text-muted">3 days ago</small>
+                                    </div>
+                                    <p class="mb-1">Order #{{ orders.1.id|default:"999"|default:"998" }} was successfully delivered</p>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="mb-1">Product Review</h6>
+                                        <small class="text-muted">1 week ago</small>
+                                    </div>
+                                    <p class="mb-1">Reviewed "Gaming Laptop" with 4 stars</p>
+                                </div>
+
+                                <div class="activity-item">
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="mb-1">Account Created</h6>
+                                        <small class="text-muted">{{ customer.date_joined|date:"M d, Y" }}</small>
+                                    </div>
+                                    <p class="mb-1">Joined LaptopHub as a new customer</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes Tab -->
+        <div class="tab-pane fade" id="notes" role="tabpanel">
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 font-weight-bold text-primary">Customer Notes</h6>
+                            <button class="btn btn-sm btn-primary" onclick="showAddNoteModal()">
+                                <i class="fas fa-plus me-1"></i> Add Note
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="notes-list">
+                                <!-- Sample notes -->
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <strong>Admin User</strong>
+                                            <small class="text-muted">Today, 10:30 AM</small>
+                                        </div>
+                                        <p class="mb-0">Customer requested callback regarding order status. Will follow up tomorrow.</p>
+                                    </div>
+                                </div>
+
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <strong>Support Team</strong>
+                                            <small class="text-muted">Yesterday, 3:45 PM</small>
+                                        </div>
+                                        <p class="mb-0">Issue resolved regarding payment failure. Customer successfully placed new order.</p>
+                                    </div>
+                                </div>
+
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <strong>Sales Manager</strong>
+                                            <small class="text-muted">Nov 15, 2024</small>
+                                        </div>
+                                        <p class="mb-0">Premium customer - eligible for exclusive discounts on next purchase.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Note Modal (Hidden by default) -->
+<div class="modal fade" id="addNoteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Customer Note</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="noteForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Note Type</label>
+                        <select class="form-select" name="note_type">
+                            <option value="general">General Note</option>
+                            <option value="support">Support Note</option>
+                            <option value="sales">Sales Note</option>
+                            <option value="warning">Warning Note</option>
+                            <option value="internal">Internal Note</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Note</label>
+                        <textarea class="form-control" name="note" rows="4" placeholder="Enter your note here..."></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="internal_only" id="internalOnly">
+                        <label class="form-check-label" for="internalOnly">
+                            Internal note (only visible to admins)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // Tab switching function
+    function showTab(tabId) {
+        const tab = new bootstrap.Tab(document.getElementById(tabId));
+        tab.show();
+    }
+
+    // Spending Chart
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('spendingChart').getContext('2d');
+        const spendingChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [{
+                    label: 'Monthly Spending',
+                    data: [1500, 2300, 1800, 2500, 3200, 2800, 3500, 4200, 3800, 4500, 5200, 4800],
+                    borderColor: '#4e73df',
+                    backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            drawBorder: false
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + value;
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    });
+
+    // Add Note Modal
+    function showAddNoteModal() {
+        const modal = new bootstrap.Modal(document.getElementById('addNoteModal'));
+        modal.show();
+    }
+
+    // Handle note form submission
+    document.getElementById('noteForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+
+        // In a real application, you would make an AJAX call here
+        Swal.fire({
+            icon: 'success',
+            title: 'Note Added',
+            text: 'Customer note has been saved successfully.',
+            timer: 2000,
+            showConfirmButton: false
+        });
+
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('addNoteModal'));
+        modal.hide();
+    });
+
+    // Send email to customer
+    function sendCustomerEmail() {
+        Swal.fire({
+            title: 'Send Email to Customer',
+            html: `
+                <div class="mb-3">
+                    <input type="text" class="form-control" placeholder="Subject" id="emailSubject">
+                </div>
+                <div class="mb-3">
+                    <textarea class="form-control" rows="4" placeholder="Message" id="emailMessage"></textarea>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Send Email',
+            preConfirm: () => {
+                const subject = document.getElementById('emailSubject').value;
+                const message = document.getElementById('emailMessage').value;
+
+                if (!subject || !message) {
+                    Swal.showValidationMessage('Please fill in all fields');
+                    return false;
+                }
+
+                return { subject, message };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire('Sent!', 'Email has been sent to the customer.', 'success');
+            }
+        });
+    }
+
+    // Send coupon to customer
+    function sendCustomerCoupon() {
+        Swal.fire({
+            title: 'Send Coupon to Customer',
+            html: `
+                <div class="mb-3">
+                    <input type="text" class="form-control" placeholder="Coupon Code" id="couponCode">
+                </div>
+                <div class="mb-3">
+                    <input type="text" class="form-control" placeholder="Discount (e.g., 10% or ₹500)" id="couponValue">
+                </div>
+                <div class="mb-3">
+                    <textarea class="form-control" rows="2" placeholder="Message (optional)" id="couponMessage"></textarea>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Send Coupon',
+            preConfirm: () => {
+                const code = document.getElementById('couponCode').value;
+                const value = document.getElementById('couponValue').value;
+
+                if (!code || !value) {
+                    Swal.showValidationMessage('Please fill in all required fields');
+                    return false;
+                }
+
+                return { code, value };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire('Success!', 'Coupon has been sent to the customer.', 'success');
+            }
+        });
+    }
+
+    // Create support ticket
+    function createSupportTicket() {
+        Swal.fire({
+            title: 'Create Support Ticket',
+            html: `
+                <div class="mb-3">
+                    <input type="text" class="form-control" placeholder="Ticket Subject" id="ticketSubject">
+                </div>
+                <div class="mb-3">
+                    <select class="form-select" id="ticketPriority">
+                        <option value="low">Low Priority</option>
+                        <option value="medium" selected>Medium Priority</option>
+                        <option value="high">High Priority</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <textarea class="form-control" rows="4" placeholder="Issue Description" id="ticketDescription"></textarea>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Create Ticket',
+            preConfirm: () => {
+                const subject = document.getElementById('ticketSubject').value;
+                const description = document.getElementById('ticketDescription').value;
+
+                if (!subject || !description) {
+                    Swal.showValidationMessage('Please fill in all fields');
+                    return false;
+                }
+
+                return { subject, description };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire('Created!', 'Support ticket has been created.', 'success');
+            }
+        });
+    }
+
+    // Confirm account action
+    function confirmAccountAction() {
+        Swal.fire({
+            title: 'Account Management',
+            text: 'What would you like to do with this account?',
+            icon: 'question',
+            showCancelButton: true,
+            showDenyButton: true,
+            showConfirmButton: true,
+            confirmButtonText: 'Suspend',
+            denyButtonText: 'Delete',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire('Suspended!', 'Customer account has been suspended.', 'warning');
+            } else if (result.isDenied) {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "This will permanently delete the customer account and all associated data!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    confirmButtonText: 'Yes, delete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        Swal.fire('Deleted!', 'Customer account has been deleted.', 'success');
+                    }
+                });
+            }
+        });
+    }
+
+    // Export customer data
+    function exportCustomerData() {
+        Swal.fire({
+            title: 'Export Customer Data',
+            text: 'Select format for export:',
+            icon: 'info',
+            showCancelButton: true,
+            confirmButtonText: 'PDF',
+            denyButtonText: 'Excel',
+            showDenyButton: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = `/admin/customers/{{ customer.id }}/export/pdf/`;
+            } else if (result.isDenied) {
+                window.location.href = `/admin/customers/{{ customer.id }}/export/excel/`;
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,947 @@
+{% extends 'admin/layout.html' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<style>
+    /* Modern Design System */
+    :root {
+        --primary: #667eea;
+        --primary-dark: #5a67d8;
+        --primary-light: rgba(102, 126, 234, 0.1);
+        --secondary: #764ba2;
+        --success: #48bb78;
+        --warning: #ed8936;
+        --danger: #f56565;
+        --info: #4299e1;
+        --dark: #2d3748;
+        --light: #f7fafc;
+        --gray-100: #f7fafc;
+        --gray-200: #edf2f7;
+        --gray-300: #e2e8f0;
+        --gray-400: #cbd5e0;
+        --gray-500: #a0aec0;
+        --gray-600: #718096;
+        --gray-700: #4a5568;
+        --gray-800: #2d3748;
+        --gray-900: #1a202c;
+
+        --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --gradient-success: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        --gradient-warning: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        --gradient-danger: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+        --gradient-info: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+
+        --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+
+        --radius-sm: 0.375rem;
+        --radius-md: 0.5rem;
+        --radius-lg: 0.75rem;
+        --radius-xl: 1rem;
+        --radius-2xl: 1.5rem;
+    }
+
+    /* Page Container */
+    .product-detail-container {
+        animation: fadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Header Banner */
+    .detail-header {
+        background: linear-gradient(135deg, var(--primary-light) 0%, rgba(118, 75, 162, 0.1) 100%);
+        border-radius: var(--radius-2xl);
+        padding: 2rem;
+        margin-bottom: 2.5rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+    }
+
+    .detail-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--gradient-primary);
+    }
+
+    .product-condition-badge {
+        display: inline-block;
+        padding: 0.5rem 1.25rem;
+        border-radius: var(--radius-lg);
+        font-weight: 700;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 1rem;
+        box-shadow: var(--shadow-md);
+        animation: slideInLeft 0.6s ease;
+    }
+
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .condition-new { background: var(--gradient-success); color: white; }
+    .condition-refurbished { background: var(--gradient-warning); color: white; }
+    .condition-used { background: var(--gradient-primary); color: white; }
+
+    /* Image Section */
+    .image-container {
+        position: relative;
+        border-radius: var(--radius-2xl);
+        overflow: hidden;
+        box-shadow: var(--shadow-2xl);
+        background: white;
+        animation: slideUp 0.6s ease;
+    }
+
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .product-image {
+        width: 100%;
+        height: 400px;
+        object-fit: contain;
+        transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 2rem;
+        background: linear-gradient(135deg, var(--gray-100) 0%, var(--gray-200) 100%);
+    }
+
+    .product-image:hover {
+        transform: scale(1.05);
+    }
+
+    .image-overlay {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        z-index: 2;
+    }
+
+    /* Info Cards */
+    .info-card {
+        background: white;
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-lg);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--gray-200);
+        transition: all 0.3s ease;
+        animation: cardAppear 0.6s ease backwards;
+    }
+
+    .info-card:nth-child(1) { animation-delay: 0.1s; }
+    .info-card:nth-child(2) { animation-delay: 0.2s; }
+    .info-card:nth-child(3) { animation-delay: 0.3s; }
+    .info-card:nth-child(4) { animation-delay: 0.4s; }
+
+    @keyframes cardAppear {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .info-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-xl);
+        border-color: var(--primary);
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid var(--primary-light);
+    }
+
+    .card-header i {
+        font-size: 1.25rem;
+        color: var(--primary);
+        width: 40px;
+        height: 40px;
+        background: var(--primary-light);
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .card-header h3 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gray-800);
+        margin: 0;
+    }
+
+    /* Price Section */
+    .price-container {
+        background: linear-gradient(135deg, var(--gray-100) 0%, var(--gray-200) 100%);
+        border-radius: var(--radius-xl);
+        padding: 1.5rem;
+        text-align: center;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+    }
+
+    .current-price {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--success);
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+
+    .original-price {
+        font-size: 1.5rem;
+        color: var(--gray-500);
+        text-decoration: line-through;
+        margin-bottom: 0.5rem;
+    }
+
+    .discount-badge {
+        background: var(--gradient-danger);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: var(--radius-lg);
+        font-size: 0.875rem;
+        font-weight: 700;
+        display: inline-block;
+        margin-bottom: 1rem;
+        animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+    }
+
+    /* Status Indicators */
+    .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: var(--radius-lg);
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+
+    .status-active {
+        background: linear-gradient(135deg, rgba(72, 187, 120, 0.1) 0%, rgba(56, 161, 105, 0.1) 100%);
+        color: var(--success);
+        border: 2px solid var(--success);
+    }
+
+    .status-inactive {
+        background: linear-gradient(135deg, rgba(160, 174, 192, 0.1) 0%, rgba(113, 128, 150, 0.1) 100%);
+        color: var(--gray-600);
+        border: 2px solid var(--gray-400);
+    }
+
+    .status-featured {
+        background: linear-gradient(135deg, rgba(237, 137, 54, 0.1) 0%, rgba(221, 107, 32, 0.1) 100%);
+        color: var(--warning);
+        border: 2px solid var(--warning);
+    }
+
+    /* Spec Grid */
+    .spec-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .spec-item {
+        background: var(--gray-100);
+        border-radius: var(--radius-lg);
+        padding: 1rem;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .spec-item:hover {
+        background: var(--primary-light);
+        transform: translateX(5px);
+    }
+
+    .spec-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--primary);
+        border-radius: var(--radius-sm);
+    }
+
+    .spec-label {
+        font-size: 0.75rem;
+        color: var(--gray-600);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .spec-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--gray-800);
+    }
+
+    /* Action Buttons */
+    .action-buttons-container {
+        background: white;
+        border-radius: var(--radius-xl);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-lg);
+        margin-top: 2rem;
+        animation: slideUp 0.8s ease;
+    }
+
+    .action-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+
+    .modern-action-btn {
+        padding: 1rem 1.5rem;
+        border: none;
+        border-radius: var(--radius-lg);
+        font-size: 1rem;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .modern-action-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.6s;
+    }
+
+    .modern-action-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-xl);
+        text-decoration: none;
+    }
+
+    .modern-action-btn:hover::before {
+        left: 100%;
+    }
+
+    .modern-action-btn i {
+        font-size: 1.25rem;
+    }
+
+    .btn-edit {
+        background: var(--gradient-warning);
+        color: white;
+    }
+
+    .btn-delete {
+        background: var(--gradient-danger);
+        color: white;
+    }
+
+    .btn-back {
+        background: var(--gradient-primary);
+        color: white;
+    }
+
+    /* Description */
+    .description-container {
+        background: white;
+        border-radius: var(--radius-xl);
+        padding: 2rem;
+        box-shadow: var(--shadow-lg);
+        margin-top: 2rem;
+        animation: fadeIn 1s ease;
+        line-height: 1.8;
+        color: var(--gray-700);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+    }
+
+    .stat-card {
+        background: var(--gray-100);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        background: var(--primary-light);
+        transform: translateY(-3px);
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .detail-header {
+            padding: 1.5rem;
+        }
+
+        .product-image {
+            height: 300px;
+            padding: 1rem;
+        }
+
+        .action-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .spec-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .current-price {
+            font-size: 2rem;
+        }
+    }
+
+    /* Interactive Elements */
+    .interactive-card {
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .interactive-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-xl);
+    }
+
+    /* Hover Effects */
+    .info-card:hover .card-header i {
+        transform: rotate(10deg) scale(1.1);
+        transition: transform 0.3s ease;
+    }
+
+    /* Loading Animation */
+    @keyframes shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+    }
+
+    .loading-shimmer {
+        background: linear-gradient(90deg, var(--gray-200) 25%, var(--gray-300) 50%, var(--gray-200) 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+    }
+
+    /* Product Name Animation */
+    .product-name {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: var(--gradient-primary);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1.2;
+        margin-bottom: 1rem;
+        animation: textReveal 1s ease;
+    }
+
+    @keyframes textReveal {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<div class="container-fluid product-detail-container">
+    <!-- Header -->
+    <div class="detail-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <span class="product-condition-badge condition-{{ product.condition }}">
+                    {{ product.get_condition_display }} Laptop
+                </span>
+                <h1 class="product-name">{{ product.name }}</h1>
+                <p class="text-muted mb-0">
+                    <i class="fas fa-microchip"></i> {{ product.processor }} •
+                    <i class="fas fa-memory"></i> {{ product.ram }} •
+                    <i class="fas fa-hdd"></i> {{ product.storage }}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">{{ product.stock }}</div>
+                        <div class="stat-label">In Stock</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">
+                            {% if product.is_active %}
+                            Active
+                            {% else %}
+                            Inactive
+                            {% endif %}
+                        </div>
+                        <div class="stat-label">Status</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Image Section -->
+        <div class="col-lg-6 mb-4">
+            <div class="image-container">
+                <img src="{{ product.image.url }}"
+                     alt="{{ product.name }}"
+                     class="product-image"
+                     loading="lazy">
+
+                <div class="image-overlay">
+                    {% if product.discount_price %}
+                    <div class="discount-badge">
+                        Save {{ product.get_discount_percentage }}%
+                    </div>
+                    {% endif %}
+
+                    {% if product.is_featured %}
+                    <span class="status-featured status-indicator">
+                        <i class="fas fa-star"></i>
+                        Featured
+                    </span>
+                    {% endif %}
+
+                    <span class="{% if product.is_active %}status-active{% else %}status-inactive{% endif %} status-indicator">
+                        <i class="fas fa-circle"></i>
+                        {% if product.is_active %}Active{% else %}Inactive{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Price Section -->
+            <div class="price-container mt-4">
+                {% if product.discount_price %}
+                <div class="original-price">₹{{ product.price }}</div>
+                <div class="current-price">₹{{ product.discount_price }}</div>
+                <div class="discount-badge">{{ product.get_discount_percentage }}% OFF</div>
+                {% else %}
+                <div class="current-price">₹{{ product.price }}</div>
+                {% endif %}
+                <p class="text-muted mb-0">Price includes all taxes</p>
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-lg-6">
+            <!-- Stock & Status Card -->
+            <div class="info-card interactive-card">
+                <div class="card-header">
+                    <i class="fas fa-box"></i>
+                    <h3>Inventory Status</h3>
+                </div>
+                <div class="spec-grid">
+                    <div class="spec-item">
+                        <div class="spec-label">Available Stock</div>
+                        <div class="spec-value">{{ product.stock }} units</div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">Product Status</div>
+                        <div class="spec-value">
+                            {% if product.is_active %}
+                            <span class="text-success">● Active</span>
+                            {% else %}
+                            <span class="text-danger">● Inactive</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">Featured</div>
+                        <div class="spec-value">
+                            {% if product.is_featured %}
+                            <span class="text-warning">★ Yes</span>
+                            {% else %}
+                            <span>No</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Specifications Card -->
+            <div class="info-card interactive-card">
+                <div class="card-header">
+                    <i class="fas fa-cogs"></i>
+                    <h3>Technical Specifications</h3>
+                </div>
+                <div class="spec-grid">
+                    <div class="spec-item">
+                        <div class="spec-label">Processor</div>
+                        <div class="spec-value">{{ product.processor }}</div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">RAM</div>
+                        <div class="spec-value">{{ product.ram }}</div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">Storage</div>
+                        <div class="spec-value">{{ product.storage }}</div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">Display</div>
+                        <div class="spec-value">{{ product.display }}</div>
+                    </div>
+                    {% if product.graphics %}
+                    <div class="spec-item">
+                        <div class="spec-label">Graphics</div>
+                        <div class="spec-value">{{ product.graphics }}</div>
+                    </div>
+                    {% endif %}
+                    {% if product.battery %}
+                    <div class="spec-item">
+                        <div class="spec-label">Battery</div>
+                        <div class="spec-value">{{ product.battery }}</div>
+                    </div>
+                    {% endif %}
+                    {% if product.weight %}
+                    <div class="spec-item">
+                        <div class="spec-label">Weight</div>
+                        <div class="spec-value">{{ product.weight }} kg</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Metadata Card -->
+            <div class="info-card interactive-card">
+                <div class="card-header">
+                    <i class="fas fa-info-circle"></i>
+                    <h3>Product Information</h3>
+                </div>
+                <div class="spec-grid">
+                    <div class="spec-item">
+                        <div class="spec-label">Created Date</div>
+                        <div class="spec-value">{{ product.created_at|date:"d M Y" }}</div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">Last Updated</div>
+                        <div class="spec-value">{{ product.updated_at|date:"d M Y" }}</div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">Product ID</div>
+                        <div class="spec-value">#{{ product.id }}</div>
+                    </div>
+                    <div class="spec-item">
+                        <div class="spec-label">Category</div>
+                        <div class="spec-value">Laptop</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Description Section -->
+    <div class="description-container">
+        <div class="card-header">
+            <i class="fas fa-align-left"></i>
+            <h3>Product Description</h3>
+        </div>
+        <p>{{ product.description|linebreaks }}</p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons-container">
+        <div class="action-grid">
+            <a href="/admin-panel/edit/{{ product.id }}"
+               class="modern-action-btn btn-edit">
+                <i class="fas fa-edit"></i>
+                Edit Product
+            </a>
+
+            <a href="/admin-panel/delete/{{ product.id }}"
+               class="modern-action-btn btn-delete"
+               onclick="return confirm('Are you sure you want to delete this product? This action cannot be undone.');">
+                <i class="fas fa-trash"></i>
+                Delete Product
+            </a>
+
+            <a href="/admin-panel/search"
+               class="modern-action-btn btn-back">
+                <i class="fas fa-arrow-left"></i>
+                Back to Products
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Image zoom on hover
+    const productImage = document.querySelector('.product-image');
+    if (productImage) {
+        productImage.addEventListener('mouseenter', function() {
+            this.style.cursor = 'zoom-in';
+        });
+
+        productImage.addEventListener('click', function() {
+            if (this.style.transform === 'scale(1.05)') {
+                this.style.transform = 'scale(1)';
+                this.style.cursor = 'zoom-in';
+            } else {
+                this.style.transform = 'scale(1.05)';
+                this.style.cursor = 'zoom-out';
+            }
+        });
+    }
+
+    // Add ripple effect to interactive cards
+    const interactiveCards = document.querySelectorAll('.interactive-card');
+    interactiveCards.forEach(card => {
+        card.addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const ripple = document.createElement('span');
+            ripple.style.cssText = `
+                position: absolute;
+                border-radius: 50%;
+                background: rgba(102, 126, 234, 0.1);
+                transform: scale(0);
+                animation: ripple-effect 0.6s linear;
+                width: 100px;
+                height: 100px;
+                top: ${y - 50}px;
+                left: ${x - 50}px;
+                pointer-events: none;
+                z-index: 1;
+            `;
+
+            this.appendChild(ripple);
+
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+    });
+
+    // Add CSS for ripple animation
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes ripple-effect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        .interactive-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-card {
+            cursor: pointer;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Animate spec items on scroll
+    const specItems = document.querySelectorAll('.spec-item');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateX(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    specItems.forEach(item => {
+        item.style.opacity = '0';
+        item.style.transform = 'translateX(-20px)';
+        item.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(item);
+    });
+
+    // Add staggered delay to spec items
+    specItems.forEach((item, index) => {
+        item.style.transitionDelay = `${index * 0.1}s`;
+    });
+
+    // Action button hover effects
+    const actionButtons = document.querySelectorAll('.modern-action-btn');
+    actionButtons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.style.transform = 'translateX(5px)';
+                icon.style.transition = 'transform 0.3s ease';
+            }
+        });
+
+        btn.addEventListener('mouseleave', function() {
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.style.transform = 'translateX(0)';
+            }
+        });
+    });
+
+    // Price container animation on page load
+    const priceContainer = document.querySelector('.price-container');
+    if (priceContainer) {
+        setTimeout(() => {
+            priceContainer.style.animation = 'pulse 2s ease';
+        }, 1000);
+    }
+
+    // Status indicator animations
+    const statusIndicators = document.querySelectorAll('.status-indicator');
+    statusIndicators.forEach(indicator => {
+        indicator.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.style.transform = 'rotate(360deg)';
+                icon.style.transition = 'transform 0.6s ease';
+            }
+        });
+
+        indicator.addEventListener('mouseleave', function() {
+            const icon = this.querySelector('i');
+            if (icon) {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        });
+    });
+
+    // Image loading animation
+    if (productImage) {
+        productImage.addEventListener('load', function() {
+            this.style.opacity = '1';
+            this.style.transition = 'opacity 0.5s ease, transform 0.6s ease';
+        });
+
+        productImage.style.opacity = '0';
+    }
+
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + E: Edit product
+        if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+            e.preventDefault();
+            const editBtn = document.querySelector('.btn-edit');
+            if (editBtn) editBtn.click();
+        }
+
+        // Esc: Go back
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            const backBtn = document.querySelector('.btn-back');
+            if (backBtn) backBtn.click();
+        }
+
+        // Ctrl/Cmd + B: Go back
+        if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+            e.preventDefault();
+            const backBtn = document.querySelector('.btn-back');
+            if (backBtn) backBtn.click();
+        }
+    });
+
+    // Add page load animation sequence
+    setTimeout(() => {
+        document.querySelectorAll('.info-card').forEach((card, index) => {
+            setTimeout(() => {
+                card.style.animationPlayState = 'running';
+            }, index * 200);
+        });
+    }, 500);
+});
+</script>
+{% endblock %}

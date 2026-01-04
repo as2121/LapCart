@@ -1,0 +1,913 @@
+{% extends 'user/layout.html' %}
+{% block title %}My Orders - LapCart{% endblock %}
+
+{% block content %}
+<style>
+    /* Orders Page Variables */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ffa8a8 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --card-bg: rgba(255, 255, 255, 0.98);
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --border-color: rgba(0, 0, 0, 0.1);
+        --shadow-color: rgba(0, 0, 0, 0.08);
+        --shadow-hover: rgba(0, 0, 0, 0.15);
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Orders Container */
+    .orders-container {
+        min-height: 100vh;
+        padding: 40px 20px;
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        animation: fadeIn 0.8s ease-out;
+        position: relative;
+    }
+
+    .orders-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-image:
+            radial-gradient(circle at 10% 20%, rgba(102, 126, 234, 0.05) 0%, transparent 20%),
+            radial-gradient(circle at 90% 80%, rgba(118, 75, 162, 0.05) 0%, transparent 20%);
+        pointer-events: none;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header */
+    .orders-header {
+        margin-bottom: 40px;
+        animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .header-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+    }
+
+    .header-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+        margin-top: 10px;
+    }
+
+    /* Stats Cards */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 40px;
+        animation: fadeInUp 0.6s ease-out 0.2s backwards;
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 8px 20px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        transition: var(--transition);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px var(--shadow-hover);
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        background: rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 20px;
+        color: #667eea;
+        font-size: 1.5rem;
+        transition: var(--transition);
+    }
+
+    .stat-card:hover .stat-icon {
+        background: var(--primary-gradient);
+        color: white;
+        transform: rotate(15deg);
+    }
+
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 5px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stat-label {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+
+    /* Filter Tabs */
+    .filter-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        animation: fadeInUp 0.6s ease-out 0.3s backwards;
+    }
+
+    .filter-tab {
+        padding: 12px 24px;
+        background: white;
+        border: 2px solid rgba(102, 126, 234, 0.1);
+        border-radius: 12px;
+        color: var(--text-secondary);
+        font-weight: 500;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .filter-tab:hover {
+        border-color: rgba(102, 126, 234, 0.3);
+        color: #667eea;
+        transform: translateY(-2px);
+    }
+
+    .filter-tab.active {
+        background: var(--primary-gradient);
+        color: white;
+        border-color: transparent;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .filter-tab.active i {
+        color: white;
+    }
+
+    .filter-tab i {
+        color: #667eea;
+        font-size: 1rem;
+    }
+
+    .tab-count {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        margin-left: 5px;
+    }
+
+    /* Orders Grid */
+    .orders-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+        gap: 25px;
+        animation: fadeInUp 0.6s ease-out 0.4s backwards;
+    }
+
+    @media (max-width: 992px) {
+        .orders-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Order Card */
+    .order-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 25px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        transition: var(--transition);
+        position: relative;
+    }
+
+    .order-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px var(--shadow-hover);
+    }
+
+    .order-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .order-header {
+        padding: 25px 30px;
+        border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .order-id {
+        font-weight: 700;
+        color: var(--text-primary);
+        font-size: 1.2rem;
+        letter-spacing: 0.5px;
+    }
+
+    .order-date {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .order-date i {
+        font-size: 0.9rem;
+    }
+
+    .order-body {
+        padding: 25px 30px;
+    }
+
+    /* Order Items Preview */
+    .order-items-preview {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+
+    .item-preview {
+        width: 60px;
+        height: 60px;
+        border-radius: 10px;
+        overflow: hidden;
+        position: relative;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        flex-shrink: 0;
+    }
+
+    .item-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .item-preview.more {
+        background: rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #667eea;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    /* Order Details */
+    .order-details {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+
+    .detail-item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .detail-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        font-weight: 500;
+    }
+
+    .detail-value {
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 1rem;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.9rem;
+    }
+
+    .status-badge.delivered {
+        background: rgba(67, 233, 123, 0.1);
+        color: #43e97b;
+    }
+
+    .status-badge.shipped {
+        background: rgba(79, 172, 254, 0.1);
+        color: #4facfe;
+    }
+
+    .status-badge.pending {
+        background: rgba(250, 112, 154, 0.1);
+        color: #fa709a;
+    }
+
+    .status-badge.cancelled {
+        background: rgba(255, 107, 107, 0.1);
+        color: #ff6b6b;
+    }
+
+    .status-badge.paid {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+
+    .status-badge.pending-payment {
+        background: rgba(255, 193, 7, 0.1);
+        color: #ffc107;
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .status-badge.delivered .status-dot { background: #43e97b; }
+    .status-badge.shipped .status-dot { background: #4facfe; }
+    .status-badge.pending .status-dot { background: #fa709a; }
+    .status-badge.cancelled .status-dot { background: #ff6b6b; }
+    .status-badge.paid .status-dot { background: #667eea; }
+    .status-badge.pending-payment .status-dot { background: #ffc107; }
+
+    /* Order Footer */
+    .order-footer {
+        padding: 20px 30px;
+        background: rgba(102, 126, 234, 0.03);
+        border-top: 1px solid rgba(102, 126, 234, 0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .order-total {
+        font-weight: 700;
+        color: var(--text-primary);
+        font-size: 1.2rem;
+    }
+
+    .order-total .amount {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-size: 1.3rem;
+    }
+
+    .order-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .order-btn {
+        padding: 10px 20px;
+        border-radius: 12px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: var(--transition);
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .order-btn-primary {
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+    }
+
+    .order-btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .order-btn-outline {
+        background: white;
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        color: #667eea;
+    }
+
+    .order-btn-outline:hover {
+        border-color: #667eea;
+        background: rgba(102, 126, 234, 0.05);
+        transform: translateY(-2px);
+    }
+
+    .order-btn i {
+        font-size: 0.9rem;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    .empty-icon {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 30px;
+        background: rgba(102, 126, 234, 0.1);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #667eea;
+        font-size: 2.5rem;
+    }
+
+    .empty-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 10px;
+    }
+
+    .empty-subtitle {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        margin-bottom: 30px;
+        max-width: 400px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .shop-btn {
+        padding: 16px 40px;
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        border-radius: 15px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .shop-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.6s;
+    }
+
+    .shop-btn:hover::before {
+        left: 100%;
+    }
+
+    .shop-btn:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+    }
+
+    /* Pagination */
+    .pagination-container {
+        margin-top: 40px;
+        display: flex;
+        justify-content: center;
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    .pagination {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .page-link {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: white;
+        border: 2px solid rgba(102, 126, 234, 0.1);
+        color: var(--text-primary);
+        font-weight: 500;
+        text-decoration: none;
+        transition: var(--transition);
+    }
+
+    .page-link:hover {
+        border-color: rgba(102, 126, 234, 0.3);
+        background: rgba(102, 126, 234, 0.05);
+        transform: translateY(-2px);
+    }
+
+    .page-link.active {
+        background: var(--primary-gradient);
+        color: white;
+        border-color: transparent;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .page-link.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .orders-container {
+            padding: 25px 15px;
+        }
+
+        .header-title {
+            font-size: 2rem;
+        }
+
+        .orders-grid {
+            gap: 20px;
+        }
+
+        .order-header {
+            padding: 20px;
+        }
+
+        .order-body {
+            padding: 20px;
+        }
+
+        .order-footer {
+            padding: 20px;
+        }
+
+        .order-actions {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .order-details {
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .orders-container {
+            padding: 20px 10px;
+        }
+
+        .header-title {
+            font-size: 1.8rem;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .filter-tabs {
+            justify-content: center;
+        }
+    }
+</style>
+
+<div class="orders-container">
+    <div class="container">
+        <!-- Header -->
+        <div class="orders-header">
+            <div class="header-content">
+                <div>
+                    <h1 class="header-title">My Orders</h1>
+                    <p class="header-subtitle">Track and manage all your purchases</p>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+
+
+            <!-- Filter Tabs -->
+            <div class="filter-tabs">
+                <div class="filter-tab active" data-filter="all">
+                    <i class="fas fa-layer-group"></i>
+                    All Orders
+
+                </div>
+                <div class="filter-tab" data-filter="pending">
+                    <i class="fas fa-clock"></i>
+                    Pending
+
+                </div>
+                <div class="filter-tab" data-filter="shipped">
+                    <i class="fas fa-shipping-fast"></i>
+                    Shipped
+
+                </div>
+                <div class="filter-tab" data-filter="delivered">
+                    <i class="fas fa-check-circle"></i>
+                    Delivered
+
+                </div>
+                <div class="filter-tab" data-filter="cancelled">
+                    <i class="fas fa-times-circle"></i>
+                    Cancelled
+
+                </div>
+            </div>
+        </div>
+
+        {% if orders %}
+        <!-- Orders Grid -->
+        <div class="orders-grid">
+            {% for order in orders %}
+            <div class="order-card" data-status="{{ order.order_status }}">
+                <!-- Order Header -->
+                <div class="order-header">
+                    <div class="order-id">#{{ order.order_id }}</div>
+                    <div class="order-date">
+                        <i class="far fa-calendar-alt"></i>
+                        {{ order.created_at|date:"d M Y" }}
+                    </div>
+                </div>
+
+                <!-- Order Body -->
+                <div class="order-body">
+                    <!-- Items Preview -->
+                    <div class="order-items-preview">
+                        {% for item in order.items.all|slice:":3" %}
+                        <div class="item-preview">
+                            {% if item.product.image %}
+                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                            {% else %}
+                            <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <i class="fas fa-laptop"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        {% if order.items.count > 3 %}
+                        <div class="item-preview more">
+                            +{{ order.items.count|add:"-3" }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Order Details -->
+                    <div class="order-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Items</span>
+                            <span class="detail-value">{{ order.items.count }} items</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Payment</span>
+                            <span class="status-badge {% if order.payment_status == 'completed' %}paid{% else %}pending-payment{% endif %}">
+                                <span class="status-dot"></span>
+                                {{ order.get_payment_status_display }}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Mode</span>
+                            <span class="detail-value">{{ order.get_payment_mode_display }}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Status</span>
+                            <span class="status-badge {{ order.order_status }}">
+                                <span class="status-dot"></span>
+                                {{ order.get_order_status_display }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Footer -->
+                <div class="order-footer">
+                    <div class="order-total">
+                        Total: <span class="amount">₹{{ order.final_amount }}</span>
+                    </div>
+                    <div class="order-actions">
+                        <a href="{% url 'order_detail' order.id %}" class="order-btn order-btn-primary">
+                            <i class="fas fa-eye"></i>
+                            View Details
+                        </a>
+                        <a href="{% url 'download_invoice' order.id %}" class="order-btn order-btn-outline">
+                            <i class="fas fa-download"></i>
+                            Invoice
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination (if needed) -->
+        {% if is_paginated %}
+        <div class="pagination-container">
+            <div class="pagination">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}" class="page-link">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% else %}
+                <span class="page-link disabled">
+                    <i class="fas fa-chevron-left"></i>
+                </span>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <a href="?page={{ num }}" class="page-link active">{{ num }}</a>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <a href="?page={{ num }}" class="page-link">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}" class="page-link">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% else %}
+                <span class="page-link disabled">
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <!-- Empty State -->
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-shopping-bag"></i>
+            </div>
+            <h2 class="empty-title">No Orders Yet</h2>
+            <p class="empty-subtitle">
+                You haven't placed any orders yet. Start shopping and explore our latest tech products!
+            </p>
+            <a href="{% url 'product_list' %}" class="shop-btn">
+                <i class="fas fa-shopping-cart"></i>
+                Start Shopping
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filter Tabs
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const orderCards = document.querySelectorAll('.order-card');
+
+    filterTabs.forEach(tab => {
+        tab.addEventListener('click', function() {
+            // Remove active class from all tabs
+            filterTabs.forEach(t => t.classList.remove('active'));
+
+            // Add active class to clicked tab
+            this.classList.add('active');
+
+            // Get filter value
+            const filterValue = this.getAttribute('data-filter');
+
+            // Filter order cards
+            orderCards.forEach(card => {
+                if (filterValue === 'all' || card.getAttribute('data-status') === filterValue) {
+                    card.style.display = 'block';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 10);
+                } else {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(10px)';
+                    setTimeout(() => {
+                        card.style.display = 'none';
+                    }, 300);
+                }
+            });
+        });
+    });
+
+    // Hover animations for order cards
+    orderCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // Animate cards on scroll
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    orderCards.forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+        observer.observe(card);
+    });
+
+    // Initialize stats with count animation
+    const statNumbers = document.querySelectorAll('.stat-number');
+    statNumbers.forEach(stat => {
+        const finalValue = parseInt(stat.textContent);
+        let currentValue = 0;
+        const increment = finalValue / 30; // 30 frames
+        const timer = setInterval(() => {
+            currentValue += increment;
+            if (currentValue >= finalValue) {
+                currentValue = finalValue;
+                clearInterval(timer);
+            }
+            stat.textContent = Math.floor(currentValue);
+        }, 50);
+    });
+});
+</script>
+{% endblock %}

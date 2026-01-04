@@ -1,0 +1,30 @@
+{% extends 'user/layout.html' %}
+{% block title %}Home - LapCart{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto text-center">
+            <h1 class="display-4 mb-4">Welcome to LapCart 🛒</h1>
+            <p class="lead mb-4">Your one-stop destination for all electronic gadgets and accessories</p>
+            
+            {% if not user.is_authenticated %}
+            <div class="d-grid gap-3 d-md-flex justify-content-md-center">
+                <a href="{% url 'register' %}" class="btn btn-primary btn-lg px-4 me-md-2">
+                    Create Account
+                </a>
+                <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg px-4">
+                    Login
+                </a>
+            </div>
+            {% else %}
+            <div class="card p-4">
+                <h3>Welcome back, {{ user.username }}! 👋</h3>
+                <p>Ready to shop for amazing products?</p>
+                <a href="{% url 'dashboard' %}" class="btn btn-primary">Go to Dashboard</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

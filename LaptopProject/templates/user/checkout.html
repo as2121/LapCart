@@ -1,0 +1,1539 @@
+{% extends 'user/layout.html' %}
+{% block title %}Checkout - LapCart{% endblock %}
+
+{% block content %}
+<style>
+    /* Checkout Page Variables */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        --success-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --card-bg: rgba(255, 255, 255, 0.98);
+        --card-hover: #ffffff;
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --border-color: rgba(0, 0, 0, 0.1);
+        --shadow-color: rgba(0, 0, 0, 0.08);
+        --shadow-hover: rgba(0, 0, 0, 0.15);
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Checkout Container */
+    .checkout-container {
+        min-height: 100vh;
+        padding: 40px 20px;
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        animation: fadeIn 0.8s ease-out;
+        position: relative;
+    }
+
+    /* Background Pattern */
+    .checkout-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-image:
+            radial-gradient(circle at 10% 20%, rgba(102, 126, 234, 0.05) 0%, transparent 20%),
+            radial-gradient(circle at 90% 80%, rgba(118, 75, 162, 0.05) 0%, transparent 20%);
+        pointer-events: none;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Main Content */
+    .checkout-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Checkout Header */
+    .checkout-header {
+        margin-bottom: 40px;
+        animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .header-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .header-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+    }
+
+    .checkout-steps {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+
+    .step-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text-secondary);
+        font-weight: 500;
+        font-size: 0.95rem;
+    }
+
+    .step-number {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: var(--transition);
+    }
+
+    .step-item.active .step-number {
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .step-divider {
+        width: 40px;
+        height: 2px;
+        background: rgba(102, 126, 234, 0.2);
+    }
+
+    /* Checkout Form */
+    .checkout-form {
+        display: flex;
+        gap: 30px;
+    }
+
+    @media (max-width: 992px) {
+        .checkout-form {
+            flex-direction: column;
+        }
+    }
+
+    /* Form Section */
+    .form-section {
+        flex: 2;
+        animation: slideInLeft 0.6s ease-out 0.2s backwards;
+    }
+
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* Form Card */
+    .form-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 25px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .form-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .form-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .form-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: #667eea;
+        transition: var(--transition);
+    }
+
+    .form-card:hover .form-icon {
+        background: var(--primary-gradient);
+        color: white;
+        transform: rotate(10deg);
+    }
+
+    .form-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    /* Modern Form Groups */
+    .form-group {
+        margin-bottom: 25px;
+        animation: fadeInUp 0.6s ease-out backwards;
+    }
+
+    .form-group:nth-child(1) { animation-delay: 0.3s; }
+    .form-group:nth-child(2) { animation-delay: 0.4s; }
+    .form-group:nth-child(3) { animation-delay: 0.5s; }
+    .form-group:nth-child(4) { animation-delay: 0.6s; }
+    .form-group:nth-child(5) { animation-delay: 0.7s; }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .form-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 10px;
+        font-size: 1rem;
+    }
+
+    .form-label i {
+        color: #667eea;
+        font-size: 1rem;
+    }
+
+    .required::after {
+        content: '*';
+        color: #f56565;
+        margin-left: 4px;
+    }
+
+    /* Modern Inputs */
+    .modern-input {
+        width: 100%;
+        padding: 16px 20px;
+        font-size: 1rem;
+        background: rgba(102, 126, 234, 0.05);
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        border-radius: 12px;
+        color: var(--text-primary);
+        transition: var(--transition);
+        outline: none;
+    }
+
+    .modern-input:focus {
+        background: white;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .modern-input:hover:not(:focus) {
+        border-color: rgba(102, 126, 234, 0.3);
+        background: rgba(102, 126, 234, 0.08);
+    }
+
+    .modern-textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    /* Billing Address Section */
+    .billing-section {
+        margin-top: 40px;
+        padding-top: 30px;
+        border-top: 2px solid rgba(102, 126, 234, 0.1);
+        position: relative;
+    }
+
+    .billing-toggle {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        cursor: pointer;
+        padding: 15px 20px;
+        background: rgba(102, 126, 234, 0.05);
+        border-radius: 15px;
+        border: 2px solid rgba(102, 126, 234, 0.1);
+        transition: var(--transition);
+    }
+
+    .billing-toggle:hover {
+        background: rgba(102, 126, 234, 0.1);
+        border-color: rgba(102, 126, 234, 0.2);
+    }
+
+    .billing-toggle.checked {
+        background: rgba(102, 126, 234, 0.1);
+        border-color: #667eea;
+    }
+
+    .billing-checkbox {
+        position: relative;
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+    }
+
+    .billing-checkbox input {
+        position: absolute;
+        opacity: 0;
+        cursor: pointer;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+    }
+
+    .checkmark {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 22px;
+        height: 22px;
+        background: white;
+        border: 2px solid rgba(102, 126, 234, 0.3);
+        border-radius: 6px;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .checkmark::after {
+        content: '';
+        width: 12px;
+        height: 12px;
+        background: var(--primary-gradient);
+        border-radius: 3px;
+        transform: scale(0);
+        transition: var(--transition);
+    }
+
+    .billing-checkbox input:checked + .checkmark {
+        border-color: #667eea;
+        background: white;
+    }
+
+    .billing-checkbox input:checked + .checkmark::after {
+        transform: scale(1);
+    }
+
+    .billing-label {
+        flex: 1;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .billing-label i {
+        color: #667eea;
+        font-size: 1.1rem;
+    }
+
+    .billing-fields {
+        display: none;
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    .billing-fields.show {
+        display: block;
+    }
+
+    /* Payment Methods */
+    .payment-options {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .payment-option {
+        position: relative;
+    }
+
+    .payment-option input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+    }
+
+    .payment-card {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 20px;
+        background: rgba(102, 126, 234, 0.05);
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        border-radius: 15px;
+        cursor: pointer;
+        transition: var(--transition);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .payment-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+        transition: left 0.6s;
+    }
+
+    .payment-card:hover::before {
+        left: 100%;
+    }
+
+    .payment-option input[type="radio"]:checked + .payment-card {
+        background: rgba(102, 126, 234, 0.1);
+        border-color: #667eea;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        transform: translateY(-2px);
+    }
+
+    .payment-option input[type="radio"]:checked + .payment-card::after {
+        content: '';
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        width: 20px;
+        height: 20px;
+        background: var(--primary-gradient);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.7rem;
+        content: '✓';
+        font-weight: bold;
+    }
+
+    .payment-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: #667eea;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        transition: var(--transition);
+    }
+
+    .payment-card:hover .payment-icon {
+        transform: scale(1.1);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .payment-details {
+        flex: 1;
+    }
+
+    .payment-title {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 5px;
+    }
+
+    .payment-desc {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+
+    /* Order Summary Section */
+    .order-summary-section {
+        flex: 1;
+        animation: slideInRight 0.6s ease-out 0.4s backwards;
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* Order Summary Card */
+    .order-summary-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 25px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        position: sticky;
+        top: 100px;
+        overflow: hidden;
+    }
+
+    .summary-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 25px 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .summary-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200px;
+        height: 200px;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+    }
+
+    .summary-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0;
+        position: relative;
+        z-index: 2;
+    }
+
+    .summary-subtitle {
+        font-size: 0.95rem;
+        opacity: 0.9;
+        margin-top: 5px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .summary-body {
+        padding: 30px;
+    }
+
+    /* Order Items */
+    .order-items {
+        max-height: 300px;
+        overflow-y: auto;
+        margin-bottom: 20px;
+        padding-right: 10px;
+    }
+
+    .order-item {
+        display: flex;
+        align-items: center;
+        padding: 15px 0;
+        border-bottom: 1px solid rgba(102, 126, 234, 0.1);
+        transition: var(--transition);
+    }
+
+    .order-item:hover {
+        transform: translateX(5px);
+        padding-left: 10px;
+        border-bottom-color: rgba(102, 126, 234, 0.2);
+    }
+
+    .item-image {
+        width: 60px;
+        height: 60px;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-right: 15px;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .item-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .item-details {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .item-name {
+        font-weight: 500;
+        color: var(--text-primary);
+        margin-bottom: 5px;
+        font-size: 0.95rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .item-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+
+    .item-price {
+        font-weight: 600;
+        color: #667eea;
+    }
+
+    /* Price Breakdown */
+    .price-breakdown {
+        margin-top: 25px;
+        padding-top: 25px;
+        border-top: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .price-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+    }
+
+    .price-row.total {
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid rgba(102, 126, 234, 0.2);
+        color: var(--text-primary);
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+
+    .price-row.total .price-value {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #667eea;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    /* Notes Section */
+    .notes-section {
+        margin-top: 25px;
+        padding-top: 25px;
+        border-top: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .notes-label {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .notes-label i {
+        color: #667eea;
+    }
+
+    .notes-input {
+        width: 100%;
+        padding: 15px;
+        background: rgba(102, 126, 234, 0.05);
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        border-radius: 12px;
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        transition: var(--transition);
+        outline: none;
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .notes-input:focus {
+        background: white;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    /* Place Order Button */
+    .place-order-btn {
+        width: 100%;
+        padding: 20px;
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        border-radius: 15px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 30px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .place-order-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.6s;
+    }
+
+    .place-order-btn:hover::before {
+        left: 100%;
+    }
+
+    .place-order-btn:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+    }
+
+    .place-order-btn:active {
+        transform: translateY(-2px);
+    }
+
+    /* Terms */
+    .terms-agreement {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+
+    .terms-agreement a {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+        transition: var(--transition);
+    }
+
+    .terms-agreement a:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+
+    /* Security Badge */
+    .security-badge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 25px;
+        padding: 15px;
+        background: rgba(102, 126, 234, 0.05);
+        border-radius: 12px;
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .security-badge i {
+        color: #48bb78;
+        font-size: 1.2rem;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .checkout-container {
+            padding: 25px 15px;
+        }
+
+        .header-top {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .header-title {
+            font-size: 2rem;
+        }
+
+        .checkout-steps {
+            gap: 10px;
+        }
+
+        .step-divider {
+            width: 20px;
+        }
+
+        .form-card {
+            padding: 20px;
+        }
+
+        .order-summary-card {
+            position: relative;
+            top: 0;
+        }
+
+        .payment-card {
+            flex-direction: column;
+            text-align: center;
+            gap: 15px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .checkout-container {
+            padding: 20px 10px;
+        }
+
+        .header-title {
+            font-size: 1.8rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .modern-input {
+            padding: 14px 16px;
+        }
+
+        .summary-body {
+            padding: 20px;
+        }
+    }
+
+    /* Custom Scrollbar for Order Items */
+    .order-items::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .order-items::-webkit-scrollbar-track {
+        background: rgba(102, 126, 234, 0.1);
+        border-radius: 10px;
+    }
+
+    .order-items::-webkit-scrollbar-thumb {
+        background: rgba(102, 126, 234, 0.3);
+        border-radius: 10px;
+    }
+
+    .order-items::-webkit-scrollbar-thumb:hover {
+        background: rgba(102, 126, 234, 0.5);
+    }
+</style>
+
+<div class="checkout-container">
+    <div class="checkout-content">
+        <!-- Checkout Header -->
+        <div class="checkout-header">
+            <div class="header-top">
+                <h1 class="header-title">Secure Checkout</h1>
+                <div class="checkout-steps">
+                    <div class="step-item active">
+                        <span class="step-number">1</span>
+                        <span>Cart</span>
+                    </div>
+                    <div class="step-divider"></div>
+                    <div class="step-item active">
+                        <span class="step-number">2</span>
+                        <span>Information</span>
+                    </div>
+                    <div class="step-divider"></div>
+                    <div class="step-item">
+                        <span class="step-number">3</span>
+                        <span>Payment</span>
+                    </div>
+                    <div class="step-divider"></div>
+                    <div class="step-item">
+                        <span class="step-number">4</span>
+                        <span>Confirmation</span>
+                    </div>
+                </div>
+            </div>
+            <p class="text-muted">Complete your purchase with confidence - your information is secure</p>
+        </div>
+
+        <form method="POST" action="{% url 'create_order' %}" class="checkout-form" id="checkoutForm">
+            {% csrf_token %}
+
+            <div class="form-section">
+                <!-- Shipping Address Card -->
+                <div class="form-card">
+                    <div class="form-header">
+                        <div class="form-icon">
+                            <i class="fas fa-shipping-fast"></i>
+                        </div>
+                        <h3 class="form-title">Shipping Information</h3>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label required">
+                                    <i class="fas fa-user"></i>
+                                    Full Name
+                                </label>
+                                <input type="text"
+                                       name="customer_name"
+                                       class="modern-input"
+                                       value="{{ request.user.get_full_name|default:request.user.username }}"
+                                       placeholder="Enter your full name"
+                                       required
+                                       autocomplete="name"
+                                       id="shipping_name">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label required">
+                                    <i class="fas fa-envelope"></i>
+                                    Email Address
+                                </label>
+                                <input type="email"
+                                       name="customer_email"
+                                       class="modern-input"
+                                       value="{{ request.user.email }}"
+                                       placeholder="Enter your email"
+                                       required
+                                       autocomplete="email"
+                                       id="shipping_email">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label required">
+                            <i class="fas fa-phone"></i>
+                            Phone Number
+                        </label>
+                        <input type="tel"
+                               name="customer_phone"
+                               class="modern-input"
+                               value="{{ user_profile.phone|default:'' }}"
+                               placeholder="Enter your phone number"
+                               required
+                               autocomplete="tel"
+                               id="shipping_phone">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label required">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Shipping Address
+                        </label>
+                        <textarea name="shipping_address"
+                                  class="modern-input modern-textarea"
+                                  placeholder="Enter your complete shipping address"
+                                  required
+                                  autocomplete="street-address"
+                                  rows="3"
+                                  id="shipping_address">{% if user_profile %}{{ user_profile.address }}
+{{ user_profile.city }}, {{ user_profile.state }} - {{ user_profile.zip_code }}{% endif %}</textarea>
+                    </div>
+
+                    <!-- Billing Address Section -->
+                    <div class="billing-section">
+                        <!-- Billing Address Toggle -->
+                        <div class="billing-toggle" id="billingToggle">
+                            <div class="billing-checkbox">
+                                <input type="checkbox" id="same_as_shipping">
+                                <span class="checkmark"></span>
+                            </div>
+                            <div class="billing-label">
+                                <i class="fas fa-check-double"></i>
+                                Billing address same as shipping address
+                            </div>
+                        </div>
+
+                        <!-- Billing Address Fields -->
+                        <div class="billing-fields" id="billingFields">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">
+                                            <i class="fas fa-user"></i>
+                                            Billing Name
+                                        </label>
+                                        <input type="text"
+                                               name="billing_name"
+                                               class="modern-input"
+                                               placeholder="Enter billing name"
+                                               autocomplete="name"
+                                               id="billing_name">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">
+                                            <i class="fas fa-envelope"></i>
+                                            Billing Email
+                                        </label>
+                                        <input type="email"
+                                               name="billing_email"
+                                               class="modern-input"
+                                               placeholder="Enter billing email"
+                                               autocomplete="email"
+                                               id="billing_email">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">
+                                    <i class="fas fa-phone"></i>
+                                    Billing Phone
+                                </label>
+                                <input type="tel"
+                                       name="billing_phone"
+                                       class="modern-input"
+                                       placeholder="Enter billing phone number"
+                                       autocomplete="tel"
+                                       id="billing_phone">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">
+                                    <i class="fas fa-file-invoice"></i>
+                                    Billing Address
+                                </label>
+                                <textarea name="billing_address"
+                                          class="modern-input modern-textarea"
+                                          placeholder="Enter complete billing address"
+                                          autocomplete="street-address"
+                                          rows="3"
+                                          id="billing_address"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Method Card -->
+                <div class="form-card">
+                    <div class="form-header">
+                        <div class="form-icon">
+                            <i class="fas fa-credit-card"></i>
+                        </div>
+                        <h3 class="form-title">Payment Method</h3>
+                    </div>
+
+                    <div class="payment-options">
+                        <!-- COD Option -->
+                        <div class="payment-option">
+                            <input type="radio"
+                                   name="payment_mode"
+                                   id="cod"
+                                   value="cod"
+                                   checked>
+                            <label for="cod" class="payment-card">
+                                <div class="payment-icon">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div class="payment-details">
+                                    <div class="payment-title">Cash on Delivery (COD)</div>
+                                    <div class="payment-desc">Pay when you receive your order</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Online Payment -->
+                        <div class="payment-option">
+                            <input type="radio"
+                                   name="payment_mode"
+                                   id="online"
+                                   value="online">
+                            <label for="online" class="payment-card">
+                                <div class="payment-icon">
+                                    <i class="fas fa-credit-card"></i>
+                                </div>
+                                <div class="payment-details">
+                                    <div class="payment-title">Credit/Debit Card/UPI</div>
+                                    <div class="payment-desc">Secure online payment</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- UPI Payment -->
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary Section -->
+            <div class="order-summary-section">
+                <div class="order-summary-card">
+                    <div class="summary-header">
+                        <h3 class="summary-title">Order Summary</h3>
+                        <p class="summary-subtitle">{{ cart.total_items }} item{{ cart.total_items|pluralize }} in your cart</p>
+                    </div>
+
+                    <div class="summary-body">
+                        <!-- Order Items -->
+                        <div class="order-items">
+                            {% for item in cart.items.all %}
+                                <div class="order-item">
+                                    <div class="item-image">
+                                        {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                                        {% else %}
+                                            <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: white;">
+                                                <i class="fas fa-laptop"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="item-details">
+                                        <div class="item-name">{{ item.product.name }}</div>
+                                        <div class="item-meta">
+                                            <span>Qty: {{ item.quantity }}</span>
+                                            <span class="item-price">₹{{ item.total_price|floatformat:2 }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Price Breakdown -->
+                        <div class="price-breakdown">
+                           <div class="price-breakdown">
+    <div class="price-row">
+        <span>Subtotal (<span id="item-count">{{ cart.total_items }}</span> items)</span>
+        <span class="price-value">
+            ₹<span id="subtotal">{{ cart.total_price|floatformat:2 }}</span>
+        </span>
+    </div>
+
+    <div class="price-row">
+        <span>Shipping Fee</span>
+        <span class="price-value">Free</span>
+    </div>
+
+    <!-- GST Row -->
+    <div class="price-row">
+        <span>GST (18%)</span>
+        <span class="price-value">
+            ₹<span id="gst-amount">0.00</span>
+        </span>
+    </div>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const GST_RATE = 0.18;
+
+        let subtotal = parseFloat(
+            document.getElementById("subtotal").innerText
+        );
+
+        if (isNaN(subtotal)) subtotal = 0;
+
+        let gstAmount = subtotal * GST_RATE;
+        let grandTotal = subtotal + gstAmount;
+
+        document.getElementById("gst-amount").innerText =
+            gstAmount.toFixed(2);
+
+        document.getElementById("grand-total").innerText =
+            grandTotal.toFixed(2);
+    });
+</script>
+
+    <div class="price-row total">
+        <span>Total Amount</span>
+        <span class="price-value">
+            ₹<span id="grand-total">0.00</span>
+        </span>
+    </div>
+</div>
+
+                        </div>
+
+                        <!-- Notes Section -->
+                        <div class="notes-section">
+                            <div class="notes-label">
+                                <i class="fas fa-edit"></i>
+                                Additional Notes
+                            </div>
+                            <textarea name="notes"
+                                      class="notes-input"
+                                      placeholder="Any special instructions or delivery notes..."
+                                      rows="3"></textarea>
+                        </div>
+
+                        <!-- Place Order Button -->
+                        <button type="submit" class="place-order-btn">
+                            <i class="fas fa-lock"></i>
+                            Place Order
+                        </button>
+
+                        <!-- Terms Agreement -->
+                        <div class="terms-agreement">
+                            <p>
+                                By placing your order, you agree to our
+                                <a href="#" target="_blank">Terms of Service</a> and
+                                <a href="#" target="_blank">Privacy Policy</a>
+                            </p>
+                        </div>
+
+                        <!-- Security Badge -->
+                        <div class="security-badge">
+                            <i class="fas fa-shield-alt"></i>
+                            <span>Secure SSL Encrypted Checkout</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const GST_RATE = 0.18;
+
+        let subtotal = parseFloat(
+            document.getElementById("subtotal").innerText
+        );
+
+        if (isNaN(subtotal)) subtotal = 0;
+
+        let gstAmount = subtotal * GST_RATE;
+        let grandTotal = subtotal + gstAmount;
+
+        document.getElementById("gst-amount").innerText =
+            gstAmount.toFixed(2);
+
+        document.getElementById("grand-total").innerText =
+            grandTotal.toFixed(2);
+    });
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('checkoutForm');
+    const billingToggle = document.getElementById('billingToggle');
+    const sameAsShippingCheckbox = document.getElementById('same_as_shipping');
+    const billingFields = document.getElementById('billingFields');
+    const billingName = document.getElementById('billing_name');
+    const billingEmail = document.getElementById('billing_email');
+    const billingPhone = document.getElementById('billing_phone');
+    const billingAddress = document.getElementById('billing_address');
+    const shippingName = document.getElementById('shipping_name');
+    const shippingEmail = document.getElementById('shipping_email');
+    const shippingPhone = document.getElementById('shipping_phone');
+    const shippingAddress = document.getElementById('shipping_address');
+
+    // Initialize billing address toggle
+    initializeBillingToggle();
+
+    // Initialize animations
+    initializeFormAnimations();
+
+    function initializeBillingToggle() {
+        // Check if checkbox should be checked by default
+        sameAsShippingCheckbox.checked = true;
+        billingToggle.classList.add('checked');
+        billingFields.style.display = 'none';
+
+        // Fill billing fields with shipping data
+        copyShippingToBilling();
+
+        // Toggle billing fields when checkbox changes
+        sameAsShippingCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                // Show animation and hide billing fields
+                billingToggle.classList.add('checked');
+                billingFields.style.display = 'none';
+
+                // Copy shipping data to billing
+                copyShippingToBilling();
+
+                // Animation effect
+                billingToggle.style.transform = 'scale(1.02)';
+                setTimeout(() => {
+                    billingToggle.style.transform = '';
+                }, 300);
+            } else {
+                // Show billing fields with animation
+                billingToggle.classList.remove('checked');
+                billingFields.style.display = 'block';
+                billingFields.classList.add('show');
+
+                // Clear billing fields
+                clearBillingFields();
+
+                // Focus on first billing field
+                setTimeout(() => {
+                    billingName.focus();
+                }, 300);
+            }
+        });
+
+        // Toggle billing fields on click anywhere on toggle
+        billingToggle.addEventListener('click', function(e) {
+            if (!e.target.closest('.billing-checkbox')) {
+                sameAsShippingCheckbox.checked = !sameAsShippingCheckbox.checked;
+                sameAsShippingCheckbox.dispatchEvent(new Event('change'));
+            }
+        });
+    }
+
+    function copyShippingToBilling() {
+        billingName.value = shippingName.value;
+        billingEmail.value = shippingEmail.value;
+        billingPhone.value = shippingPhone.value;
+        billingAddress.value = shippingAddress.value;
+
+        // Add visual feedback
+        highlightCopiedFields();
+    }
+
+    function clearBillingFields() {
+        billingName.value = '';
+        billingEmail.value = '';
+        billingPhone.value = '';
+        billingAddress.value = '';
+    }
+
+    function highlightCopiedFields() {
+        const billingInputs = [billingName, billingEmail, billingPhone, billingAddress];
+
+        billingInputs.forEach(input => {
+            if (input.value.trim()) {
+                // Add copied animation
+                input.style.backgroundColor = 'rgba(72, 187, 120, 0.1)';
+                input.style.borderColor = 'rgba(72, 187, 120, 0.5)';
+
+                // Add checkmark icon temporarily
+                const originalPlaceholder = input.placeholder;
+                input.placeholder = '✓ Copied from shipping';
+
+                setTimeout(() => {
+                    input.style.backgroundColor = '';
+                    input.style.borderColor = '';
+                    input.placeholder = originalPlaceholder;
+                }, 1500);
+            }
+        });
+    }
+
+    // Update billing fields when shipping fields change
+    [shippingName, shippingEmail, shippingPhone, shippingAddress].forEach(input => {
+        input.addEventListener('input', function() {
+            if (sameAsShippingCheckbox.checked) {
+                copyShippingToBilling();
+            }
+        });
+    });
+
+    // Payment card hover effects
+    const paymentCards = document.querySelectorAll('.payment-card');
+    const placeOrderBtn = document.querySelector('.place-order-btn');
+
+    paymentCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            const icon = this.querySelector('.payment-icon');
+            if (icon) {
+                icon.style.transform = 'scale(1.1)';
+                icon.style.boxShadow = '0 5px 15px rgba(102, 126, 234, 0.3)';
+            }
+        });
+
+        card.addEventListener('mouseleave', function() {
+            const icon = this.querySelector('.payment-icon');
+            if (icon) {
+                icon.style.transform = '';
+                icon.style.boxShadow = '';
+            }
+        });
+    });
+
+    // Form validation and animation
+    function initializeFormAnimations() {
+        const inputs = document.querySelectorAll('.modern-input, .notes-input');
+
+        inputs.forEach(input => {
+            // Focus animation
+            input.addEventListener('focus', function() {
+                this.style.transform = 'translateY(-2px)';
+                const parentCard = this.closest('.form-card');
+                if (parentCard) {
+                    parentCard.style.boxShadow = '0 15px 35px rgba(0, 0, 0, 0.1)';
+                }
+            });
+
+            // Blur animation
+            input.addEventListener('blur', function() {
+                this.style.transform = 'translateY(0)';
+                const parentCard = this.closest('.form-card');
+                if (parentCard) {
+                    parentCard.style.boxShadow = '';
+                }
+            });
+
+            // Input validation
+            input.addEventListener('input', function() {
+                if (this.value.trim() !== '') {
+                    this.style.borderColor = 'rgba(102, 126, 234, 0.5)';
+                } else {
+                    this.style.borderColor = 'rgba(102, 126, 234, 0.2)';
+                }
+            });
+        });
+    }
+
+    // Order items hover effect
+    const orderItems = document.querySelectorAll('.order-item');
+    orderItems.forEach(item => {
+        item.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(5px)';
+            this.style.paddingLeft = '10px';
+            this.style.borderBottomColor = 'rgba(102, 126, 234, 0.2)';
+        });
+
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = '';
+            this.style.paddingLeft = '';
+            this.style.borderBottomColor = '';
+        });
+    });
+
+    // Form submission
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Validate required fields
+        const requiredFields = form.querySelectorAll('[required]');
+        let isValid = true;
+
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                isValid = false;
+                field.style.borderColor = '#f56565';
+                field.style.animation = 'shake 0.5s ease-in-out';
+
+                setTimeout(() => {
+                    field.style.animation = '';
+                }, 500);
+            }
+        });
+
+        if (!isValid) {
+            showError('Please fill in all required fields');
+            return;
+        }
+
+        // If billing address is same as shipping, clear billing fields
+        if (sameAsShippingCheckbox.checked) {
+            billingName.disabled = true;
+            billingEmail.disabled = true;
+            billingPhone.disabled = true;
+            billingAddress.disabled = true;
+        }
+
+        // Add loading state to button
+        const originalText = placeOrderBtn.innerHTML;
+        placeOrderBtn.innerHTML = `
+            <div class="spinner-border spinner-border-sm me-2" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            Processing Order...
+        `;
+        placeOrderBtn.disabled = true;
+
+        // Show success message
+        if (typeof showSuccess !== 'undefined') {
+            showSuccess('Order Processing', 'Your order is being processed...');
+        }
+
+        // Submit the form after a short delay for animation
+        setTimeout(() => {
+            form.submit();
+        }, 1500);
+    });
+
+    // Error notification function
+    function showError(message) {
+        // You can use your existing toast system here
+        if (typeof showToast !== 'undefined') {
+            showToast('error', 'Error', message);
+        } else {
+            alert(message);
+        }
+    }
+
+    // Add shake animation for errors
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+    `;
+    document.head.appendChild(style);
+});
+</script>
+{% endblock %}

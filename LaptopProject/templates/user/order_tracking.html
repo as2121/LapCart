@@ -1,0 +1,1571 @@
+{% extends 'user/layout.html' %}
+{% block title %}Track Order {{ order.order_id }} - LapCart{% endblock %}
+
+{% block content %}
+<style>
+    /* Tracking Variables */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --success-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ffa8a8 100%);
+        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        --card-bg: rgba(255, 255, 255, 0.98);
+        --text-primary: #1e293b;
+        --text-secondary: #64748b;
+        --border-color: rgba(0, 0, 0, 0.1);
+        --shadow-color: rgba(0, 0, 0, 0.08);
+        --shadow-hover: rgba(0, 0, 0, 0.15);
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Tracking Container */
+    .tracking-container {
+        min-height: 100vh;
+        padding: 40px 20px;
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        animation: fadeIn 0.8s ease-out;
+        position: relative;
+    }
+
+    .tracking-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-image:
+            radial-gradient(circle at 10% 20%, rgba(102, 126, 234, 0.05) 0%, transparent 20%),
+            radial-gradient(circle at 90% 80%, rgba(118, 75, 162, 0.05) 0%, transparent 20%);
+        pointer-events: none;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header */
+    .tracking-header {
+        margin-bottom: 40px;
+        animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .header-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+    }
+
+    .header-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .header-subtitle i {
+        color: #667eea;
+    }
+
+    /* Order Info Card */
+    .order-info-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 25px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        margin-bottom: 40px;
+        animation: slideUp 0.6s ease-out 0.2s backwards;
+        position: relative;
+        overflow: hidden;
+    }
+
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .order-info-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .order-info-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .order-details {
+        flex: 1;
+    }
+
+    .order-id {
+        font-weight: 700;
+        color: var(--text-primary);
+        font-size: 1.3rem;
+        margin-bottom: 10px;
+        letter-spacing: 0.5px;
+    }
+
+    .order-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+    }
+
+    .meta-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .meta-item i {
+        color: #667eea;
+        font-size: 1rem;
+    }
+
+    /* Status Badge */
+    .status-section {
+        text-align: right;
+    }
+
+    .status-badge {
+        padding: 12px 24px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(102, 126, 234, 0.1);
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 5px 15px var(--shadow-color);
+    }
+
+    .status-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.7; transform: scale(0.95); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+
+    .status-pending .status-dot { background: #fa709a; box-shadow: 0 0 10px #fa709a; }
+    .status-confirmed .status-dot { background: #4facfe; box-shadow: 0 0 10px #4facfe; }
+    .status-processing .status-dot { background: #667eea; box-shadow: 0 0 10px #667eea; }
+    .status-shipped .status-dot { background: #00f2fe; box-shadow: 0 0 10px #00f2fe; }
+    .status-delivered .status-dot { background: #43e97b; box-shadow: 0 0 10px #43e97b; }
+    .status-cancelled .status-dot { background: #ff6b6b; box-shadow: 0 0 10px #ff6b6b; }
+
+    .order-total {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-top: 15px;
+    }
+
+    .order-total .amount {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    /* Tracking Content */
+    .tracking-content {
+        display: flex;
+        gap: 30px;
+    }
+
+    @media (max-width: 992px) {
+        .tracking-content {
+            flex-direction: column;
+        }
+    }
+
+    /* Main Section */
+    .tracking-main-section {
+        flex: 2;
+        animation: slideInLeft 0.6s ease-out 0.3s backwards;
+    }
+
+    @keyframes slideInLeft {
+        from { opacity: 0; transform: translateX(-30px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Sidebar Section */
+    .tracking-sidebar {
+        flex: 1;
+        animation: slideInRight 0.6s ease-out 0.4s backwards;
+    }
+
+    @keyframes slideInRight {
+        from { opacity: 0; transform: translateX(30px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Modern Cards */
+    .modern-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 25px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .modern-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+    }
+
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .card-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.3rem;
+        color: #667eea;
+        transition: var(--transition);
+    }
+
+    .modern-card:hover .card-icon {
+        background: var(--primary-gradient);
+        color: white;
+        transform: rotate(10deg);
+    }
+
+    .card-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    /* Progress Steps */
+    .progress-steps {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        margin-bottom: 40px;
+    }
+
+    .progress-steps::before {
+        content: '';
+        position: absolute;
+        top: 24px;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: rgba(102, 126, 234, 0.1);
+        z-index: 1;
+    }
+
+    .progress-bar {
+        position: absolute;
+        top: 24px;
+        left: 0;
+        height: 4px;
+        background: var(--primary-gradient);
+        z-index: 2;
+        transition: width 1s ease;
+    }
+
+    .step {
+        position: relative;
+        z-index: 3;
+        text-align: center;
+        flex: 1;
+    }
+
+    .step-marker {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: white;
+        border: 4px solid rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 15px;
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-size: 1.2rem;
+        transition: var(--transition);
+        position: relative;
+    }
+
+    .step.completed .step-marker {
+        background: var(--primary-gradient);
+        color: white;
+        border-color: #667eea;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .step.current .step-marker {
+        background: white;
+        color: #667eea;
+        border-color: #667eea;
+        box-shadow: 0 0 0 8px rgba(102, 126, 234, 0.2);
+        transform: scale(1.1);
+    }
+
+    .step-label {
+        font-weight: 500;
+        color: var(--text-primary);
+        font-size: 0.95rem;
+    }
+
+    .step-date {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-top: 5px;
+        min-height: 20px;
+    }
+
+    /* Modern Timeline */
+    .modern-timeline {
+        position: relative;
+        padding-left: 50px;
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: 30px;
+        animation: fadeInUp 0.6s ease-out backwards;
+    }
+
+    .timeline-item:nth-child(1) { animation-delay: 0.3s; }
+    .timeline-item:nth-child(2) { animation-delay: 0.4s; }
+    .timeline-item:nth-child(3) { animation-delay: 0.5s; }
+    .timeline-item:nth-child(4) { animation-delay: 0.6s; }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .timeline-marker {
+        position: absolute;
+        left: -50px;
+        top: 5px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: white;
+        border: 3px solid #667eea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+    }
+
+    .timeline-marker::after {
+        content: '';
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #667eea;
+    }
+
+    .timeline-item.current .timeline-marker {
+        background: #667eea;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+    }
+
+    .timeline-item.current .timeline-marker::after {
+        background: white;
+    }
+
+    .timeline-content {
+        background: rgba(102, 126, 234, 0.03);
+        border-radius: 15px;
+        padding: 25px;
+        border-left: 3px solid #667eea;
+        transition: var(--transition);
+    }
+
+    .timeline-content:hover {
+        background: rgba(102, 126, 234, 0.05);
+        transform: translateX(5px);
+    }
+
+    .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+
+    .timeline-title {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .timeline-time {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    .timeline-desc {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+        margin-bottom: 12px;
+        line-height: 1.6;
+    }
+
+    .timeline-location {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        background: rgba(102, 126, 234, 0.1);
+        border-radius: 20px;
+        color: #667eea;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .timeline-location i {
+        font-size: 0.85rem;
+    }
+
+    .timeline-line {
+        position: absolute;
+        left: -35px;
+        top: 40px;
+        bottom: -30px;
+        width: 2px;
+        background: linear-gradient(to bottom, rgba(102, 126, 234, 0.2), transparent);
+        z-index: 1;
+    }
+
+    .timeline-item:last-child .timeline-line {
+        display: none;
+    }
+
+    /* Order Items */
+    .order-items-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .order-item-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .order-item-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px var(--shadow-hover);
+        border-color: rgba(102, 126, 234, 0.2);
+    }
+
+    .item-image {
+        width: 80px;
+        height: 80px;
+        border-radius: 12px;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .item-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: var(--transition);
+    }
+
+    .order-item-card:hover .item-image img {
+        transform: scale(1.05);
+    }
+
+    .item-details {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .item-name {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+        font-size: 1rem;
+        line-height: 1.4;
+    }
+
+    .item-specs {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-bottom: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .item-spec {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .item-spec i {
+        color: #667eea;
+        font-size: 0.9rem;
+    }
+
+    .item-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+    }
+
+    .item-quantity {
+        padding: 4px 12px;
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+
+    .item-price {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    /* Delivery Card */
+    .delivery-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 25px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .delivery-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--success-gradient);
+    }
+
+    .delivery-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .delivery-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: rgba(67, 233, 123, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #43e97b;
+        font-size: 1.5rem;
+        transition: var(--transition);
+    }
+
+    .delivery-card:hover .delivery-icon {
+        background: var(--success-gradient);
+        color: white;
+        transform: rotate(15deg);
+    }
+
+    .delivery-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .delivery-details {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 15px;
+        background: rgba(102, 126, 234, 0.03);
+        border-radius: 12px;
+        transition: var(--transition);
+    }
+
+    .detail-item:hover {
+        background: rgba(102, 126, 234, 0.05);
+        transform: translateX(5px);
+    }
+
+    .detail-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(102, 126, 234, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #667eea;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+
+    .detail-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .detail-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-bottom: 5px;
+        font-weight: 500;
+    }
+
+    .detail-value {
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 1.05rem;
+    }
+
+    .detail-value.code {
+        font-family: 'Courier New', monospace;
+        background: rgba(102, 126, 234, 0.05);
+        padding: 8px 12px;
+        border-radius: 8px;
+        display: inline-block;
+        margin-top: 5px;
+    }
+
+    /* Delivery Time */
+    .delivery-time-card {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .delivery-time-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200px;
+        height: 200px;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+    }
+
+    .time-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 20px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .time-icon {
+        font-size: 2rem;
+    }
+
+    .time-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .time-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .time-estimate {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .time-note {
+        font-size: 0.95rem;
+        opacity: 0.9;
+        margin-bottom: 20px;
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .action-btn {
+        padding: 18px;
+        border-radius: 15px;
+        font-size: 1rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        transition: var(--transition);
+        cursor: pointer;
+        border: none;
+        text-decoration: none;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .action-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.6s;
+    }
+
+    .action-btn:hover::before {
+        left: 100%;
+    }
+
+    .action-btn-primary {
+        background: var(--primary-gradient);
+        color: white;
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .action-btn-primary:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+    }
+
+    .action-btn-outline {
+        background: white;
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        color: #667eea;
+    }
+
+    .action-btn-outline:hover {
+        border-color: #667eea;
+        background: rgba(102, 126, 234, 0.05);
+        transform: translateY(-3px);
+    }
+
+    .action-btn-success {
+        background: var(--success-gradient);
+        color: white;
+        box-shadow: 0 10px 25px rgba(67, 233, 123, 0.3);
+    }
+
+    .action-btn-success:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(67, 233, 123, 0.4);
+    }
+
+    /* Help Card */
+    .help-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 10px 25px var(--shadow-color);
+        border: 1px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .help-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+    }
+
+    .help-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: rgba(255, 193, 7, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #f59e0b;
+        font-size: 1.5rem;
+    }
+
+    .help-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .help-content {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .help-links {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .help-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        color: var(--text-secondary);
+        text-decoration: none;
+        border-radius: 10px;
+        transition: var(--transition);
+    }
+
+    .help-link:hover {
+        background: rgba(102, 126, 234, 0.05);
+        color: #667eea;
+        transform: translateX(5px);
+    }
+
+    .help-link i {
+        font-size: 1.2rem;
+        width: 24px;
+        text-align: center;
+    }
+
+    /* Modal */
+    .modern-modal .modal-content {
+        background: white;
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+        border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+        padding: 25px 30px;
+    }
+
+    .modal-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .modal-body {
+        padding: 30px;
+    }
+
+    .modal-footer {
+        border-top: 2px solid rgba(102, 126, 234, 0.1);
+        padding: 25px 30px;
+    }
+
+    .copy-btn {
+        background: rgba(102, 126, 234, 0.1);
+        border: 2px solid rgba(102, 126, 234, 0.2);
+        color: #667eea;
+        border-radius: 10px;
+        padding: 10px 20px;
+        font-weight: 500;
+        transition: var(--transition);
+        cursor: pointer;
+    }
+
+    .copy-btn:hover {
+        background: rgba(102, 126, 234, 0.2);
+        border-color: #667eea;
+        transform: translateY(-2px);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .tracking-container {
+            padding: 25px 15px;
+        }
+
+        .header-title {
+            font-size: 2rem;
+        }
+
+        .order-info-content {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .order-meta {
+            justify-content: center;
+        }
+
+        .status-section {
+            text-align: center;
+        }
+
+        .progress-steps {
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .step {
+            flex: none;
+            width: 100px;
+        }
+
+        .progress-steps::before {
+            display: none;
+        }
+
+        .modern-timeline {
+            padding-left: 40px;
+        }
+
+        .timeline-marker {
+            left: -40px;
+            width: 28px;
+            height: 28px;
+        }
+
+        .order-items-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .action-buttons {
+            gap: 12px;
+        }
+
+        .action-btn {
+            padding: 15px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .tracking-container {
+            padding: 20px 10px;
+        }
+
+        .header-title {
+            font-size: 1.8rem;
+        }
+
+        .order-info-card,
+        .modern-card,
+        .delivery-card,
+        .help-card {
+            padding: 20px;
+        }
+
+        .time-estimate {
+            font-size: 2rem;
+        }
+    }
+</style>
+
+<div class="tracking-container">
+    <div class="container">
+        <!-- Header -->
+        <div class="tracking-header">
+            <div class="header-content">
+                <div>
+                    <h1 class="header-title">Track Your Order</h1>
+                    <p class="header-subtitle">
+                        <i class="fas fa-shipping-fast"></i>
+                        Real-time tracking for order #{{ order.order_id }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Order Info Card -->
+            <div class="order-info-card">
+                <div class="order-info-content">
+                    <div class="order-details">
+                        <div class="order-id">Order #{{ order.order_id }}</div>
+                        <div class="order-meta">
+                            <div class="meta-item">
+                                <i class="far fa-calendar"></i>
+                                {{ order.created_at|date:"F d, Y" }}
+                            </div>
+                            <div class="meta-item">
+                                <i class="fas fa-box"></i>
+                                {{ order.items.count }} item{% if order.items.count > 1 %}s{% endif %}
+                            </div>
+                            <div class="meta-item">
+                                <i class="fas fa-rupee-sign"></i>
+                                Total: ₹{{ order.final_amount }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="status-section">
+                        <div class="status-badge status-{{ order.order_status }}">
+                            <span class="status-dot"></span>
+                            <span>{{ order.get_order_status_display }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tracking-content">
+            <!-- Main Section -->
+            <div class="tracking-main-section">
+                <!-- Progress Steps -->
+                <div class="modern-card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-map-marked-alt"></i>
+                        </div>
+                        <h3 class="card-title">Order Journey</h3>
+                    </div>
+
+                    <div class="progress-steps">
+                        <div class="progress-bar" style="width:
+                            {% if order.order_status == 'pending' %}0%
+                            {% elif order.order_status == 'confirmed' %}25%
+                            {% elif order.order_status == 'processing' %}50%
+                            {% elif order.order_status == 'shipped' %}75%
+                            {% elif order.order_status == 'delivered' %}100%
+                            {% else %}0%{% endif %}">
+                        </div>
+
+                        {% with steps="pending confirmed processing shipped delivered" %}
+                        {% for step in steps.split %}
+                        <div class="step
+                            {% if order.order_status == 'delivered' %}completed
+                            {% elif order.order_status == step %}current
+                            {% elif steps|slice:':forloop.counter'|cut:step|length < steps|slice:':forloop.counter'|length %}completed
+                            {% endif %}">
+                            <div class="step-marker">
+                                {% if step == 'pending' %}<i class="fas fa-shopping-cart"></i>
+                                {% elif step == 'confirmed' %}<i class="fas fa-check-circle"></i>
+                                {% elif step == 'processing' %}<i class="fas fa-cogs"></i>
+                                {% elif step == 'shipped' %}<i class="fas fa-truck"></i>
+                                {% elif step == 'delivered' %}<i class="fas fa-home"></i>{% endif %}
+                            </div>
+                            <div class="step-label">{{ step|title }}</div>
+                            <div class="step-date">
+                                {% if step == 'pending' %}
+                                {{ order.created_at|date:"M d" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% endwith %}
+                    </div>
+                </div>
+
+                <!-- Timeline -->
+                <div class="modern-card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <h3 class="card-title">Tracking History</h3>
+                    </div>
+
+                    {% if tracking %}
+                    <div class="modern-timeline">
+                        {% for track in tracking %}
+                        <div class="timeline-item {% if forloop.first %}current{% endif %}">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <h4 class="timeline-title">{{ track.status }}</h4>
+                                    <span class="timeline-time">{{ track.created_at|date:"M d, h:i A" }}</span>
+                                </div>
+                                <p class="timeline-desc">{{ track.description }}</p>
+                                {% if track.location %}
+                                <div class="timeline-location">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    {{ track.location }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="timeline-line"></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="modern-timeline">
+                        <div class="timeline-item current">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <h4 class="timeline-title">Order Placed</h4>
+                                    <span class="timeline-time">{{ order.created_at|date:"M d, h:i A" }}</span>
+                                </div>
+                                <p class="timeline-desc">Your order has been received and is being processed</p>
+                            </div>
+                            <div class="timeline-line"></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Order Items -->
+                <div class="modern-card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+                        <h3 class="card-title">Order Items</h3>
+                    </div>
+
+                    <div class="order-items-grid">
+                        {% for item in order.items.all %}
+                        <div class="order-item-card">
+                            <div class="item-image">
+                                {% if item.product.image %}
+                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                                {% else %}
+                                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: white;">
+                                    <i class="fas fa-laptop"></i>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="item-details">
+                                <div class="item-name">{{ item.product.name }}</div>
+                                <div class="item-specs">
+                                    {% if item.product.processor %}
+                                    <div class="item-spec">
+                                        <i class="fas fa-microchip"></i>
+                                        <span>{{ item.product.processor }}</span>
+                                    </div>
+                                    {% endif %}
+                                    {% if item.product.ram %}
+                                    <div class="item-spec">
+                                        <i class="fas fa-memory"></i>
+                                        <span>{{ item.product.ram }}</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="item-meta">
+                                    <span class="item-quantity">Qty: {{ item.quantity }}</span>
+                                    <span class="item-price">₹{{ item.total_price }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="tracking-sidebar">
+                <!-- Delivery Details -->
+                <div class="delivery-card">
+                    <div class="delivery-header">
+                        <div class="delivery-icon">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <h3 class="delivery-title">Delivery Details</h3>
+                    </div>
+
+                    <div class="delivery-details">
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Recipient</div>
+                                <div class="detail-value">{{ order.customer_name }}</div>
+                            </div>
+                        </div>
+
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Delivery Address</div>
+                                <div class="detail-value">{{ order.shipping_address|truncatechars:40 }}</div>
+                            </div>
+                        </div>
+
+                        {% if order.tracking_id %}
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-barcode"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Tracking ID</div>
+                                <div class="detail-value code">{{ order.tracking_id }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if order.courier_name %}
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-shipping-fast"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Courier Partner</div>
+                                <div class="detail-value">{{ order.courier_name }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Delivery Time -->
+                <div class="delivery-time-card">
+                    <div class="time-header">
+                        <div class="time-icon">
+                            <i class="far fa-clock"></i>
+                        </div>
+                        <h3 class="time-title">Estimated Delivery</h3>
+                    </div>
+
+                    <div class="time-content">
+                        {% if order.order_status == 'delivered' %}
+                        <div class="time-estimate">Delivered</div>
+                        <p class="time-note">
+                            <i class="fas fa-check-circle me-2"></i>
+                            Your order has been successfully delivered
+                        </p>
+                        {% else %}
+                        <div class="time-estimate">
+                            {% if order.order_status == 'shipped' %}2-3 Days
+                            {% else %}5-7 Days{% endif %}
+                        </div>
+                        <p class="time-note">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Estimated delivery time from order date
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <a href="{% url 'order_detail' order.id %}" class="action-btn action-btn-primary">
+                        <i class="fas fa-eye"></i>
+                        View Order Details
+                    </a>
+
+                    <a href="{% url 'download_invoice' order.id %}" class="action-btn action-btn-outline">
+                        <i class="fas fa-download"></i>
+                        Download Invoice
+                    </a>
+
+                    {% if order.tracking_id %}
+                    <button type="button" class="action-btn action-btn-success"
+                            data-bs-toggle="modal" data-bs-target="#courierModal">
+                        <i class="fas fa-external-link-alt"></i>
+                        Track on Courier Site
+                    </button>
+                    {% endif %}
+                </div>
+
+                <!-- Help Card -->
+                <div class="help-card">
+                    <div class="help-header">
+                        <div class="help-icon">
+                            <i class="fas fa-question-circle"></i>
+                        </div>
+                        <h3 class="help-title">Need Help?</h3>
+                    </div>
+
+                    <div class="help-content">
+                        <p class="text-muted">If you have questions about your delivery:</p>
+
+                        <ul class="help-links">
+                            <li>
+                                <a href="mailto:support@lapcart.com" class="help-link">
+                                    <i class="fas fa-envelope"></i>
+                                    Email Support
+                                </a>
+                            </li>
+                            <li>
+                                <a href="tel:+911800123456" class="help-link">
+                                    <i class="fas fa-phone"></i>
+                                    Call Support
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="help-link">
+                                    <i class="fas fa-comments"></i>
+                                    Live Chat
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="help-link">
+                                    <i class="fas fa-file-alt"></i>
+                                    View FAQ
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Courier Tracking Modal -->
+<div class="modal fade modern-modal" id="courierModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Track on Courier Website</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <p class="text-muted mb-4">
+                    Track your package directly on the courier partner's website using the tracking ID below:
+                </p>
+
+                <div class="detail-item mb-4">
+                    <div class="detail-icon">
+                        <i class="fas fa-barcode"></i>
+                    </div>
+                    <div class="detail-content">
+                        <div class="detail-label">Tracking ID</div>
+                        <div class="detail-value code">{{ order.tracking_id }}</div>
+                    </div>
+                </div>
+
+                <div class="detail-item mb-4">
+                    <div class="detail-icon">
+                        <i class="fas fa-shipping-fast"></i>
+                    </div>
+                    <div class="detail-content">
+                        <div class="detail-label">Courier Partner</div>
+                        <div class="detail-value">{{ order.courier_name|default:"Not specified" }}</div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <small>Click the button below to open the courier's tracking page in a new tab</small>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="action-btn action-btn-outline" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </button>
+                <button type="button" class="action-btn action-btn-primary" onclick="openCourierTracking()">
+                    <i class="fas fa-external-link-alt"></i>
+                    Open Courier Site
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Animate progress bar
+    const progressBar = document.querySelector('.progress-bar');
+    if (progressBar) {
+        setTimeout(() => {
+            progressBar.style.transition = 'width 1.5s ease';
+        }, 500);
+    }
+
+    // Animate timeline items
+    const timelineItems = document.querySelectorAll('.timeline-item');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry, index) => {
+            if (entry.isIntersecting) {
+                setTimeout(() => {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }, index * 200);
+            }
+        });
+    }, { threshold: 0.1 });
+
+    timelineItems.forEach(item => {
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(20px)';
+        item.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+        observer.observe(item);
+    });
+
+    // Animate order item cards
+    const orderItems = document.querySelectorAll('.order-item-card');
+    const itemsObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry, index) => {
+            if (entry.isIntersecting) {
+                setTimeout(() => {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }, index * 100);
+            }
+        });
+    }, { threshold: 0.1 });
+
+    orderItems.forEach(item => {
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(10px)';
+        item.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+        itemsObserver.observe(item);
+    });
+
+    // Copy tracking ID function
+    window.copyTrackingId = function() {
+        const trackingId = '{{ order.tracking_id }}';
+        navigator.clipboard.writeText(trackingId).then(() => {
+            // Show success toast
+            showToast('success', 'Tracking ID copied to clipboard!');
+        }).catch(err => {
+            showToast('error', 'Failed to copy tracking ID');
+        });
+    };
+
+    // Open courier tracking
+    window.openCourierTracking = function() {
+        const courier = '{{ order.courier_name|lower|default:"default" }}';
+        const trackingId = '{{ order.tracking_id }}';
+
+        const urls = {
+            'delhivery': 'https://www.delhivery.com/track/package/' + trackingId,
+            'bluedart': 'https://www.bluedart.com/tracking.html',
+            'dhl': 'https://www.dhl.com/in-en/home/tracking.html',
+            'fedex': 'https://www.fedex.com/fedextrack/',
+            'default': 'https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx'
+        };
+
+        const url = urls[courier] || urls['default'];
+        window.open(url, '_blank');
+        $('#courierModal').modal('hide');
+    };
+
+    // Toast notification function
+    function showToast(type, message) {
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type} border-0`;
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        `;
+
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                        data-bs-dismiss="toast"></button>
+            </div>
+        `;
+
+        document.body.appendChild(toast);
+        const bsToast = new bootstrap.Toast(toast, { delay: 3000 });
+        bsToast.show();
+
+        toast.addEventListener('hidden.bs.toast', () => {
+            toast.remove();
+        });
+    }
+
+    // Auto-refresh if order is not delivered or cancelled
+    {% if order.order_status != 'delivered' and order.order_status != 'cancelled' %}
+    setTimeout(() => {
+        window.location.reload();
+    }, 60000); // 60 seconds
+    {% endif %}
+});
+</script>
+{% endblock %}

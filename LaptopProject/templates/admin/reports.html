@@ -1,0 +1,485 @@
+{% extends 'admin/layout.html' %}
+{% load static %}
+
+
+{% block title %}Sales Reports - Admin Panel{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom styles for reports page */
+    .card-shadow {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        transition: box-shadow 0.3s ease;
+    }
+    
+    .card-shadow:hover {
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    
+    .stat-card {
+        border-left: 4px solid #4e73df;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    
+    .date-filter-card {
+        background: linear-gradient(45deg, #f8f9fc 0%, #ffffff 100%);
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+    
+    .badge-pill {
+        padding: 0.5em 1em;
+        font-size: 0.85em;
+    }
+    
+    /* Custom colors for different metrics */
+    .revenue-card {
+        border-left-color: #1cc88a;
+    }
+    
+    .orders-card {
+        border-left-color: #36b9cc;
+    }
+    
+    .avg-card {
+        border-left-color: #f6c23e;
+    }
+    
+    .payment-card {
+        border-left-color: #e74a3b;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Sales Reports</h1>
+        <button onclick="window.print()" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm">
+            <i class="fas fa-print fa-sm text-white-50"></i> Print Report
+        </button>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="card date-filter-card card-shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Filter Reports by Date Range</h6>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="" class="row g-3">
+                <div class="col-md-4">
+                    <label for="date_from" class="form-label">From Date</label>
+                    <input type="date" 
+                           class="form-control" 
+                           id="date_from" 
+                           name="date_from"
+                           value="{{ date_from }}"
+                           required>
+                </div>
+                <div class="col-md-4">
+                    <label for="date_to" class="form-label">To Date</label>
+                    <input type="date" 
+                           class="form-control" 
+                           id="date_to" 
+                           name="date_to"
+                           value="{{ date_to }}"
+                           required>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-filter"></i> Apply Filter
+                    </button>
+                </div>
+            </form>
+            <div class="mt-3 text-muted">
+                <small>Showing data from <strong>{{ date_from }}</strong> to <strong>{{ date_to }}</strong></small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Statistics Cards -->
+    <div class="row mb-4">
+        <!-- Total Revenue Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success revenue-card card-shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Revenue
+                            </div>
+
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-rupee-sign fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Orders Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info orders-card card-shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Total Orders
+                            </div>
+
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-shopping-cart fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Average Order Value Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning avg-card card-shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Avg. Order Value
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                ₹{{ total_orders }}
+                                {% if total_orders > 0 %}
+                                    ₹{{ total_revenue }}
+                                {% else %}
+                                    ₹0.00
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Methods Card -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-danger payment-card card-shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                Payment Methods
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ payment_methods|length }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-credit-card fa-2x text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Report Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Daily Sales Report</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="salesReportTable" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Orders Count</th>
+                            <th>Total Revenue</th>
+                            <th>Average Order Value</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in sales_report %}
+                        <tr>
+                            <td>{{ report.date|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="badge badge-primary badge-pill">
+                                    {{ report.order_count }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="font-weight-bold text-success">
+                                    ₹{{ report.total_revenue }}
+                                </span>
+                            </td>
+                            <td>
+                                ₹{{ report.avg_order_value }}
+                            </td>
+                            <td>
+                                <a href="#" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i> View Details
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                <i class="fas fa-chart-bar fa-2x mb-2"></i>
+                                <p>No sales data available for the selected date range</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="font-weight-bold bg-light">
+                            <td>Total</td>
+                            <td>{{ total_orders }}</td>
+                            <td class="text-success">₹{{ total_revenue }}</td>
+                            <td>
+                                {% if total_orders > 0 %}
+                                    ₹{{ total_revenue }}
+                                {% else %}
+                                    ₹0.00
+                                {% endif %}
+                            </td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Products and Payment Methods -->
+    <div class="row">
+        <!-- Top Products Card -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Top 10 Products by Sales</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Product Name</th>
+                                    <th>Quantity Sold</th>
+                                    <th>Revenue Generated</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in top_products %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ product.product__name }}</td>
+                                    <td>
+                                        <span class="badge badge-info badge-pill">
+                                            {{ product.quantity_sold }}
+                                        </span>
+                                    </td>
+                                    <td class="font-weight-bold text-success">
+                                        ₹{{ product.revenue }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        <i class="fas fa-box-open fa-2x mb-2"></i>
+                                        <p>No product sales data available</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Methods Card -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Payment Methods Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4">
+                        <canvas id="paymentMethodsChart"></canvas>
+                    </div>
+                    <hr>
+                    <div class="mt-4">
+                        {% for method in payment_methods %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>{{ method.payment_mode }}</span>
+                                <span class="font-weight-bold">
+                                    {{ method.count }} orders (₹{{ method.amount }})
+                                </span>
+                            </div>
+                            <div class="progress">
+                                {% with total=payment_methods|length %}
+                                <div class="progress-bar" role="progressbar" 
+                                     style="width: {{ method.count|default:0|divisibleby:total|floatformat:0 }}%"
+                                     aria-valuenow="{{ method.count }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                </div>
+                                {% endwith %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-money-bill-wave fa-2x mb-2"></i>
+                            <p>No payment data available</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Payment Methods Chart
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get payment methods data from template
+        const paymentMethods = [
+            {% for method in payment_methods %}
+            {
+                label: '{{ method.payment_mode|default:"Unknown"|title }}',
+                count: {{ method.count|default:0 }},
+                amount: {{ method.amount|default:0 }}
+            },
+            {% endfor %}
+        ];
+
+        if (paymentMethods.length > 0) {
+            const ctx = document.getElementById('paymentMethodsChart').getContext('2d');
+            const paymentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: paymentMethods.map(m => m.label),
+                    datasets: [{
+                        data: paymentMethods.map(m => m.count),
+                        backgroundColor: [
+                            '#4e73df',
+                            '#1cc88a',
+                            '#36b9cc',
+                            '#f6c23e',
+                            '#e74a3b',
+                            '#6c757d',
+                            '#858796',
+                            '#f8f9fc',
+                            '#5a5c69'
+                        ],
+                        hoverBackgroundColor: [
+                            '#2e59d9',
+                            '#17a673',
+                            '#2c9faf',
+                            '#dda20a',
+                            '#be2617',
+                            '#545b62',
+                            '#70717a',
+                            '#dde1e6',
+                            '#424446'
+                        ],
+                        hoverBorderColor: "rgba(234, 236, 244, 1)",
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    tooltips: {
+                        backgroundColor: "rgb(255,255,255)",
+                        bodyFontColor: "#858796",
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        caretPadding: 10,
+                        callbacks: {
+                            label: function(tooltipItem, chart) {
+                                const datasetLabel = chart.datasets[tooltipItem.datasetIndex].label || '';
+                                const value = chart.datasets[tooltipItem.datasetIndex].data[tooltipItem.index];
+                                const amount = paymentMethods[tooltipItem.index].amount;
+                                return `${value} orders (₹${amount.toLocaleString('en-IN', {minimumFractionDigits: 2})})`;
+                            }
+                        }
+                    },
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    },
+                    cutoutPercentage: 70,
+                }
+            });
+        }
+
+        // Set today as default end date
+        const today = new Date().toISOString().split('T')[0];
+        const dateToInput = document.getElementById('date_to');
+        if (dateToInput && !dateToInput.value) {
+            dateToInput.value = today;
+        }
+
+        // Set 30 days ago as default start date
+        const dateFromInput = document.getElementById('date_from');
+        if (dateFromInput && !dateFromInput.value) {
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            dateFromInput.value = thirtyDaysAgo.toISOString().split('T')[0];
+        }
+
+        // Validate date range
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const fromDate = new Date(dateFromInput.value);
+            const toDate = new Date(dateToInput.value);
+            
+            if (fromDate > toDate) {
+                e.preventDefault();
+                alert('Start date cannot be later than end date!');
+                dateFromInput.focus();
+            }
+        });
+    });
+
+    // Function to export data
+    function exportData(format) {
+        const data = {
+            date_from: '{{ date_from }}',
+            date_to: '{{ date_to }}',
+            total_revenue: {{ total_revenue|default:0 }},
+            total_orders: {{ total_orders|default:0 }},
+            sales_report: {{ sales_report|safe }},
+            top_products: {{ top_products|safe }},
+            payment_methods: {{ payment_methods|safe }}
+        };
+        
+        // In a real application, you would make an AJAX call to your export endpoint
+        alert(`Exporting to ${format} format...\nThis would trigger a server-side export in a real application.`);
+    }
+</script>
+{% endblock %}

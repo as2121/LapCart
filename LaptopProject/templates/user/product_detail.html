@@ -1,0 +1,137 @@
+{% extends 'user/layout.html' %}
+{% block title %}{{ product.name }} - LapCart{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'product_list' %}">Products</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-lg-6">
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" class="img-fluid" alt="{{ product.name }}" style="max-height: 400px;">
+                    {% else %}
+                    {% else %}
+                    <div class="bg-light" style="height: 400px; display: flex; align-items: center; justify-content: center;">
+                        <span class="text-muted">No image available</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="d-grid gap-2 d-md-flex mb-4">
+                {% if product.stock > 0 %}
+                <form method="POST" action="{% url 'add_to_cart' product.id %}" class="me-2 flex-grow-1">
+                    {% csrf_token %}
+                    <div class="input-group">
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-cart-plus"></i> Add to Cart
+                        </button>
+                    </div>
+                </form>
+                <a href="{% url 'add_to_wishlist' product.id %}" class="btn btn-outline-danger">
+                    <i class="far fa-heart"></i> Wishlist
+                </a>
+                {% else %}
+                <button class="btn btn-danger" disabled>Out of Stock</button>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Product Details -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <h1 class="card-title">{{ product.name }}</h1>
+                    
+                    <!-- Price -->
+                    <div class="mb-3">
+                        <h2 class="text-primary">
+                            ₹{{ product.discount_price|default:product.price }}
+                        </h2>
+                        {% if product.discount_price %}
+                        <div>
+                            <span class="text-decoration-line-through text-muted">₹{{ product.price }}</span>
+                            <span class="badge bg-success ms-2">Save {{ product.get_discount_percentage }}%</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Stock Status -->
+                    <div class="mb-3">
+                        {% if product.stock > 0 %}
+                        <span class="badge bg-success">In Stock ({{ product.stock }} available)</span>
+                        {% else %}
+                        <span class="badge bg-danger">Out of Stock</span>
+                        {% endif %}
+                        <span class="badge bg-info ms-2">{{ product.get_condition_display }}</span>
+                    </div>
+                    
+                    <!-- Specifications -->
+                    <div class="mb-4">
+                        <h5>Specifications</h5>
+                        <table class="table table-sm">
+                            <tr><td><strong>Processor</strong></td><td>{{ product.processor }}</td></tr>
+                            <tr><td><strong>RAM</strong></td><td>{{ product.ram }}</td></tr>
+                            <tr><td><strong>Storage</strong></td><td>{{ product.storage }}</td></tr>
+                            <tr><td><strong>Display</strong></td><td>{{ product.display }}</td></tr>
+                            {% if product.graphics %}
+                            <tr><td><strong>Graphics</strong></td><td>{{ product.graphics }}</td></tr>
+                            {% endif %}
+                            {% if product.battery %}
+                            <tr><td><strong>Battery</strong></td><td>{{ product.battery }}</td></tr>
+                            {% endif %}
+                            {% if product.weight %}
+                            <tr><td><strong>Weight</strong></td><td>{{ product.weight }} kg</td></tr>
+                            {% endif %}
+                        </table>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <h5>Description</h5>
+                        <p>{{ product.description }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Related Products -->
+    {% if related_products %}
+    <div class="mt-5">
+        <h3>Related Products</h3>
+        <div class="row">
+            {% for related in related_products %}
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="card h-100">
+                    {% if related.image %}
+                    <img src="{{ related.image.url }}" class="card-img-top" alt="{{ related.name }}" 
+                         style="height: 150px; object-fit: cover;">
+                    {% endif %}
+                    <div class="card-body">
+                        <h6 class="card-title">{{ related.name|truncatechars:40 }}</h6>
+                        <p class="card-text">
+                            <span class="text-primary">₹{{ related.discount_price|default:related.price }}</span>
+                        </p>
+                        <a href="{% url 'product_detail' related.id %}" class="btn btn-outline-primary btn-sm">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
